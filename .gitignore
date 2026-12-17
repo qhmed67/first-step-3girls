@@ -1,3 +1,7 @@
 .vercel
 .env*
 supabase/.temp/
+node_modules/
+dist/
+package-lock.json
+!.env.example
