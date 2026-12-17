@@ -4,185 +4,165 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>عرض كومبو البركة والتوفير | Monly</title>
-<meta name="description" content="🍯 عروض عسل وزارة الزراعة 🍯 كومبو العسل المتكامل بأوفر سعر! ٦٥٠ جنيه فقط — ٢ كيلو عسل سدر جبلي، ٢ كيلو حبة البركة، ١ كيلو موالح، ١ كيلو برسيم + طلع نخيل وحبوب لقاح." />
+<meta name="description" content="كومبو العسل المتكامل بـ ٦٥٠ جنيه فقط: ٢ كيلو عسل سدر جبلي، ٢ كيلو حبة البركة، ١ كيلو موالح، ١ كيلو برسيم، مع كيس طلع نخيل وكيس حبوب لقاح. الدفع عند الاستلام." />
 <meta property="og:title" content="عرض كومبو البركة والتوفير | Monly" />
-<meta property="og:description" content="كومبو العسل المتكامل بـ ٦٥٠ جنيه فقط 🔥 الدفع عند الاستلام" />
+<meta property="og:description" content="كومبو العسل المتكامل بـ ٦٥٠ جنيه فقط. الدفع عند الاستلام." />
 <meta property="og:image" content="assets/honey.png" />
 <meta property="og:type" content="product" />
 <link rel="icon" href="assets/favicon.jpg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Almarai:wght@400;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Almarai:wght@400;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-<!-- Announcement bar -->
-<div class="topbar">
-  <span>🍯 عرض كومبو البركة والتوفير من Monly — الدفع عند الاستلام</span>
-  <span class="topbar-timer">⏱ ينتهي العرض خلال <b id="countdown" dir="ltr">59:59</b></span>
-</div>
-
-<!-- Header -->
 <header class="header">
   <div class="header-inner">
-    <a class="brand" href="#">
-      <span class="brand-logo">🍯</span>
-      <span class="brand-name">Monly</span>
+    <a class="brand" href="#" aria-label="Monly">
+      <span class="brand-name" dir="ltr">Monly</span>
     </a>
-    <span class="header-badge">🚚 توصيل لجميع المحافظات</span>
+    <span class="header-note">عسل بلدي طبيعي · الدفع عند الاستلام</span>
   </div>
 </header>
 
-<main class="container" id="product">
-  <div class="grid">
+<main class="container">
+  <div class="hero">
 
-    <!-- Gallery -->
-    <section class="gallery">
-      <div class="main-img-wrap">
-        <img src="assets/honey.png" alt="عرض كومبو البركة والتوفير — عسل بلدي" />
-        <span class="discount-badge">35%-</span>
-      </div>
-      <div class="thumbs">
-        <img src="assets/honey.png" alt="" class="thumb active" />
-      </div>
-      <div class="trust-row">
-        <span>🛡️ منتج طبيعي ١٠٠٪</span>
-        <span>💵 الدفع عند الاستلام</span>
-        <span>📦 التوصيل خلال ٣ إلى ٥ أيام</span>
+    <section class="photo" aria-label="صورة المنتج">
+      <div class="photo-frame">
+        <img src="assets/honey.png" alt="عرض كومبو البركة والتوفير: برطمانات عسل مع طلع النخيل وحبوب اللقاح" />
       </div>
     </section>
 
-    <!-- Details -->
-    <section class="details">
+    <section class="buy">
+      <p class="kicker">عرض كومبو العسل</p>
       <h1 class="product-name">عرض كومبو البركة والتوفير من وزارة الزراعة</h1>
+      <p class="summary">٢ كيلو عسل سدر جبلي، ٢ كيلو عسل حبة البركة، ١ كيلو عسل موالح، ١ كيلو عسل برسيم، مع كيس طلع نخيل وكيس حبوب لقاح.</p>
 
       <div class="price-row">
-        <div class="sale-price"><span id="salePriceVal">650</span> <span>ج.م</span></div>
-        <div class="old-price"><span id="oldPriceVal">1000</span> ج.م</div>
-        <span class="discount-pill">35%-</span>
+        <span class="sale-price"><span id="salePriceVal">650</span> ج.م</span>
+        <span class="old-price"><span id="oldPriceVal">1000</span> ج.م</span>
+        <span class="discount-pill">وفّر 35%</span>
       </div>
 
-      <a href="#checkout" class="cta-btn">اضغط هنا للشراء</a>
+      <a href="#checkout" class="cta-btn">اطلب العرض</a>
+      <p class="assurance">الدفع عند الاستلام · التوصيل خلال ٣ إلى ٥ أيام</p>
 
-      <!-- Offer / quantity selector -->
-      <div class="offers" id="offers">
-        <button type="button" class="offer selected" data-qty="1" data-price="650" data-shipping="70">
-          <span class="offer-radio"></span>
-          <span class="offer-text">
-            <strong>🎁 عرض التوفير المميز — كومبو واحد</strong>
-            <small>٦ كيلو عسل + كيس طلع نخيل + كيس حبوب لقاح</small>
-          </span>
-          <span class="offer-price">650 ج.م</span>
-        </button>
-        <button type="button" class="offer" data-qty="2" data-price="1300" data-shipping="0">
-          <span class="offer-radio"></span>
-          <span class="offer-text">
-            <strong>🔥 عرض التوفير الأكبر — عرضين</strong>
-            <small>١٢ كيلو عسل + ٢ كيس طلع نخيل + ٢ كيس حبوب لقاح</small>
-          </span>
-          <span class="offer-price">1300 ج.م <em>شحن مجاني</em></span>
-        </button>
-      </div>
-
-      <!-- Checkout form (same fields as crawled original) -->
+      <!-- Order form -->
       <div class="checkout" id="checkout">
-        <div class="checkout-head">
-          <span class="checkout-icon">ⓘ</span>
-          <h2>يرجى ادخال معلوماتك لإكمال <span>الطلب</span></h2>
-        </div>
+        <h2 class="checkout-title">بيانات الطلب</h2>
 
         <form id="orderForm" novalidate>
+          <fieldset class="offers-field">
+            <legend>اختر العرض</legend>
+            <div class="offers" id="offers" role="radiogroup" aria-label="اختر العرض">
+              <button type="button" class="offer selected" role="radio" aria-checked="true" data-qty="1" data-price="650" data-shipping="70">
+                <span class="offer-radio" aria-hidden="true"></span>
+                <span class="offer-text">
+                  <strong>عرض واحد</strong>
+                  <small>كومبو واحد: ٦ كيلو عسل + طلع نخيل + حبوب لقاح</small>
+                </span>
+                <span class="offer-price">650 ج.م</span>
+              </button>
+              <button type="button" class="offer" role="radio" aria-checked="false" data-qty="2" data-price="1300" data-shipping="0">
+                <span class="offer-radio" aria-hidden="true"></span>
+                <span class="offer-text">
+                  <strong>عرضان</strong>
+                  <small>١٢ كيلو عسل + ٢ طلع نخيل + ٢ حبوب لقاح · شحن مجاني</small>
+                </span>
+                <span class="offer-price">1300 ج.م</span>
+              </button>
+            </div>
+          </fieldset>
+
           <div class="field">
-            <input type="text" id="full_name" name="full_name" placeholder="اسمك بالكامل" autocomplete="shipping name" />
-            <span class="field-icon">👤</span>
+            <label for="full_name">الاسم بالكامل</label>
+            <input type="text" id="full_name" name="full_name" autocomplete="shipping name" placeholder="اسمك كما سيظهر على الطلب" />
           </div>
           <div class="field">
-            <input type="tel" id="phone" name="phone" placeholder="رقم الهاتف" autocomplete="shipping tel" inputmode="tel" />
-            <span class="field-icon">📞</span>
+            <label for="phone">رقم الهاتف</label>
+            <input type="tel" id="phone" name="phone" autocomplete="shipping tel" inputmode="tel" placeholder="01xxxxxxxxx" />
           </div>
           <div class="field">
-            <input type="text" id="government" name="government" placeholder="المحافظة" autocomplete="shipping address-level1" list="govs" />
-            <span class="field-icon">📍</span>
+            <label for="government">المحافظة</label>
+            <input type="text" id="government" name="government" autocomplete="shipping address-level1" list="govs" placeholder="مثال: القاهرة" />
             <datalist id="govs"></datalist>
           </div>
           <div class="field">
-            <input type="text" id="address" name="address" placeholder="العنوان بالتفصيل" autocomplete="shipping street-address" />
+            <label for="address">العنوان بالتفصيل</label>
+            <input type="text" id="address" name="address" autocomplete="shipping street-address" placeholder="الشارع ورقم المبنى وعلامة مميزة" />
           </div>
 
-          <p class="form-error" id="formError" hidden></p>
+          <p class="form-error" id="formError" role="alert" hidden></p>
 
           <dl class="invoice">
             <div class="invoice-row">
-              <dt>اجمالي المنتجات</dt>
+              <dt>إجمالي المنتجات</dt>
               <dd><b id="invSubtotal">650</b> ج.م</dd>
             </div>
             <div class="invoice-row">
-              <dt>تكلفة الشحن</dt>
-              <dd id="invShipping" class="free">70 ج.م</dd>
+              <dt>الشحن</dt>
+              <dd id="invShipping">70 ج.م</dd>
             </div>
             <div class="invoice-row total">
-              <dt>الاجمالي</dt>
+              <dt>الإجمالي عند الاستلام</dt>
               <dd><b id="invTotal">720</b> ج.م</dd>
             </div>
           </dl>
 
-          <button type="submit" class="cta-btn" id="submitBtn">اضغط هنا للشراء</button>
-          <p class="cod-note">💵 الدفع عند الاستلام — هنكلمك للتأكيد قبل الشحن</p>
+          <button type="submit" class="cta-btn" id="submitBtn">تأكيد الطلب</button>
+          <p class="cod-note">هنتصل بك لتأكيد الطلب قبل الشحن. الدفع نقدًا عند الاستلام.</p>
         </form>
 
-        <!-- Success state -->
         <div class="success" id="successBox" hidden>
-          <div class="success-icon">✅</div>
-          <h3>تم استلام طلبك بنجاح!</h3>
+          <svg class="success-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.5l2.4 2.4L15.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>تم استلام طلبك</h3>
           <p>رقم الطلب: <b id="orderRef" dir="ltr"></b></p>
           <p id="successSummary"></p>
-          <p class="success-hint">هنتصل بيك قريبًا لتأكيد الطلب، والتوصيل خلال ٣ إلى ٥ أيام إن شاء الله 🍯</p>
-          <button type="button" class="cta-btn outline" id="newOrderBtn">طلب جديد</button>
+          <p class="success-hint">هنتصل بك قريبًا لتأكيد الطلب، والتوصيل خلال ٣ إلى ٥ أيام.</p>
+          <button type="button" class="cta-btn secondary" id="newOrderBtn">طلب جديد</button>
         </div>
       </div>
     </section>
   </div>
 
-  <!-- Description (verbatim from crawled original) -->
-  <section class="description">
-    <img src="assets/honey.png" alt="عرض كومبو عسل وزارة الزراعة" class="desc-img" />
-    <h2 class="red">🍯 عروض عسل وزارة الزراعة 🍯</h2>
-    <h3>🔥 كومبو العسل المتكامل بأوفر سعر! 🔥</h3>
-    <h2><span class="highlight-red">🎁 عرض التوفير المميز 🎁</span></h2>
-    <h1><span class="highlight-red">٦٥٠ جنيه فقط 🔥</span></h1>
-    <p><strong class="green">🚚 الشحن ٧٠ جنيه فقط</strong></p>
-    <h3 class="red-dark">🍯 العرض مكون من:</h3>
-    <p>✔️ ٢ كيلو عسل سدر جبلي</p>
-    <p>✔️ ٢ كيلو عسل حبة البركة</p>
-    <p>✔️ ١ كيلو عسل موالح</p>
-    <p>✔️ ١ كيلو عسل برسيم</p>
-    <p>🎁 كيس طلع نخيل</p>
-    <p>🎁 كيس حبوب لقاح</p>
-    <h2><span class="banner-red">🔥 عرض التوفير الأكبر 🔥</span></h2>
-    <h2 class="red-bright">🍯 عرضين بـ ١٣٠٠ جنيه فقط 🍯</h2>
-    <h3 class="green">🚚 شحن مجاني لجميع المحافظات 🎉</h3>
-    <p><strong>يعني ١٢ كيلو عسل + ٢ كيس طلع نخيل + ٢ كيس حبوب لقاح!</strong></p>
-    <p>📦 التوصيل خلال ٣ إلى ٥ أيام</p>
-    <h2 class="green">🛒 اطلب عرضك دلوقتي</h2>
-    <p>اختار الكمية وسجل بياناتك في الفورم اللي تحت.</p>
-    <h3 class="red">👇 سجل بياناتك لتأكيد الطلب 👇</h3>
-    <a href="#checkout" class="cta-btn desc-cta">اطلب دلوقتي 🍯</a>
+  <section class="details">
+    <div class="details-block">
+      <h2>محتويات الكومبو</h2>
+      <ul class="contents-list">
+        <li>٢ كيلو عسل سدر جبلي</li>
+        <li>٢ كيلو عسل حبة البركة</li>
+        <li>١ كيلو عسل موالح</li>
+        <li>١ كيلو عسل برسيم</li>
+        <li>كيس طلع نخيل</li>
+        <li>كيس حبوب لقاح</li>
+      </ul>
+    </div>
+    <div class="details-block">
+      <h2>الشحن والدفع</h2>
+      <dl class="facts">
+        <div><dt>سعر العرض الواحد</dt><dd>٦٥٠ جنيه، والشحن ٧٠ جنيه</dd></div>
+        <div><dt>عرضان معًا</dt><dd>١٣٠٠ جنيه، والشحن مجاني لجميع المحافظات</dd></div>
+        <div><dt>التوصيل</dt><dd>خلال ٣ إلى ٥ أيام من تأكيد الطلب</dd></div>
+        <div><dt>الدفع</dt><dd>عند الاستلام</dd></div>
+      </dl>
+      <a href="#checkout" class="text-link">اطلب عرضك الآن</a>
+    </div>
   </section>
 </main>
 
 <footer class="footer">
   <div class="footer-inner">
-    <span class="brand-name">Monly</span>
-    <span>🍯 عسل بلدي طبيعي — الدفع عند الاستلام</span>
-    <small>© <span id="year"></span> Monly. جميع الحقوق محفوظة.</small>
+    <span class="brand-name" dir="ltr">Monly</span>
+    <p>عسل بلدي طبيعي · الدفع عند الاستلام</p>
+    <small>© <span id="year"></span> <span dir="ltr">Monly</span></small>
   </div>
 </footer>
 
-<!-- Sticky mobile buy bar (is_fixed_bottom_buy in original) -->
 <div class="sticky-bar">
   <div class="sticky-price"><b id="stickyPrice">650 ج.م</b><del>1000 ج.م</del></div>
-  <a href="#checkout" class="cta-btn sticky-cta">اضغط هنا للشراء</a>
+  <a href="#checkout" class="cta-btn sticky-cta">اطلب العرض</a>
 </div>
 
 <script src="script.js"></script>
