@@ -3,6 +3,15 @@ const GOVS = ['القاهرة','الجيزة','الإسكندرية','الدقه
 document.getElementById('govs').innerHTML = GOVS.map(g => `<option value="${g}">`).join('');
 document.getElementById('year').textContent = new Date().getFullYear();
 
+// Countdown (1h evergreen, like the original fake_timer_hours=1)
+let secs = 59 * 60 + 59;
+const cd = document.getElementById('countdown');
+setInterval(() => {
+  secs = secs > 0 ? secs - 1 : 59 * 60 + 59;
+  const m = String(Math.floor(secs / 60)).padStart(2, '0'), s = String(secs % 60).padStart(2, '0');
+  cd.textContent = `${m}:${s}`;
+}, 1000);
+
 // Offer selection + invoice (650 + 70 shipping | 1300 free shipping, per description)
 const fmt = n => n.toLocaleString('en-US');
 let order = { qty: 1, price: 650, shipping: 70 };
@@ -16,9 +25,8 @@ function renderInvoice() {
   document.getElementById('stickyPrice').textContent = `${fmt(order.price)} ج.م`;
 }
 document.querySelectorAll('.offer').forEach(el => el.addEventListener('click', () => {
-  document.querySelectorAll('.offer').forEach(o => { o.classList.remove('selected'); o.setAttribute('aria-checked', 'false'); });
+  document.querySelectorAll('.offer').forEach(o => o.classList.remove('selected'));
   el.classList.add('selected');
-  el.setAttribute('aria-checked', 'true');
   order = { qty: +el.dataset.qty, price: +el.dataset.price, shipping: +el.dataset.shipping };
   renderInvoice();
 }));
