@@ -1,51 +1,31 @@
 // Shown until the Supabase product_config row loads (or backend is unset).
 // The database row is the source of truth once connected; the admin edits it.
+// Defaults stay product-neutral: this store sells one product at a time,
+// whatever the admin configures today.
 export const DEFAULT_CONFIG = {
   id: 1,
   brand: 'Monly',
-  tagline: 'عسل بلدي طبيعي · الدفع عند الاستلام',
-  kicker: 'عرض كومبو العسل',
-  product_name: 'عرض كومبو البركة والتوفير من وزارة الزراعة',
-  bio: '٢ كيلو عسل سدر جبلي، ٢ كيلو عسل حبة البركة، ١ كيلو عسل موالح، ١ كيلو عسل برسيم، مع كيس طلع نخيل وكيس حبوب لقاح.',
-  price: 650,
-  old_price: 1000,
+  tagline: 'الدفع عند الاستلام · توصيل لجميع المحافظات',
+  kicker: '',
+  product_name: 'اسم المنتج',
+  bio: 'وصف قصير للمنتج — يكتبه الأدمن من لوحة التحكم.',
+  price: 0,
+  old_price: null,
   currency: 'ج.م',
-  images: ['/product/honey.png'],
+  images: ['/logo.webp'],
   offers: [
-    {
-      id: 'combo-1',
-      label: 'عرض التوفير المميز — كومبو واحد',
-      details: '٦ كيلو عسل + كيس طلع نخيل + كيس حبوب لقاح',
-      qty: 1,
-      price: 650,
-      shipping: 70,
-    },
-    {
-      id: 'combo-2',
-      label: 'عرض التوفير الأكبر — عرضين',
-      details: '١٢ كيلو عسل + ٢ كيس طلع نخيل + ٢ كيس حبوب لقاح',
-      qty: 2,
-      price: 1300,
-      shipping: 0,
-    },
+    { id: 'base', label: 'العرض الأساسي', details: '', qty: 1, price: 0, shipping: 0 },
   ],
-  contents_title: 'العرض مكون من:',
-  contents: [
-    '٢ كيلو عسل سدر جبلي',
-    '٢ كيلو عسل حبة البركة',
-    '١ كيلو عسل موالح',
-    '١ كيلو عسل برسيم',
-    'كيس طلع نخيل',
-    'كيس حبوب لقاح',
-  ],
+  contents_title: 'محتويات المنتج',
+  contents: [],
   facts_title: 'الشحن والدفع',
   facts: [
-    { label: 'الشحن للعرض الواحد', value: '٧٠ جنيه' },
-    { label: 'عرضان معًا', value: 'شحن مجاني لجميع المحافظات' },
-    { label: 'التوصيل', value: 'خلال ٣ إلى ٥ أيام' },
     { label: 'الدفع', value: 'عند الاستلام' },
+    { label: 'التوصيل', value: 'خلال ٣ إلى ٥ أيام' },
   ],
-  footer_note: 'عسل بلدي طبيعي · الدفع عند الاستلام',
+  footer_note: 'الدفع عند الاستلام',
+  payment_accounts: [],
+  whatsapp_number: '',
 }
 
 export const MAX_IMAGES = 3

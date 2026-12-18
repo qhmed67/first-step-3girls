@@ -108,7 +108,7 @@ export default function ProductPage() {
     <>
       <header className="header">
         <div className="header-inner">
-          <span className="brand-name" dir="ltr">{config.brand}</span>
+          <img src="/logo.webp" alt={config.brand} className="brand-logo-img" />
           <span className="header-note">{config.tagline}</span>
           <Link className="header-link" to="/my-orders">طلباتي</Link>
         </div>
@@ -154,8 +154,8 @@ export default function ProductPage() {
 
             <div className="checkout" id="checkout">
               {created ? (
-                <div>
-                  <Ticket order={created} />
+                <div className="ticket-zone">
+                  <Ticket order={created} paymentAccounts={config.payment_accounts ?? []} whatsappNumber={config.whatsapp_number ?? ''} />
                   <button
                     type="button"
                     className="cta-btn secondary"
@@ -269,7 +269,7 @@ export default function ProductPage() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <span className="brand-name" dir="ltr">{config.brand}</span>
+          <img src="/logo.webp" alt={config.brand} className="brand-logo-img" />
           <p>{config.footer_note}</p>
         </div>
       </footer>
