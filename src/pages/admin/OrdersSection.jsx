@@ -73,6 +73,7 @@ function OrderDetail({ order, whatsappNumber, onClose, onStatusChange }) {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
   const [events, setEvents] = useState([])
+  const [ticketOpen, setTicketOpen] = useState(false)
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -143,10 +144,16 @@ function OrderDetail({ order, whatsappNumber, onClose, onStatusChange }) {
           </section>
 
           <section>
-            <h3>التذكرة</h3>
-            <div className="ticket-zone" style={{ padding: '14px 6px' }}>
-              <Ticket order={order} whatsappNumber={whatsappNumber} />
-            </div>
+            <button type="button" className="ticket-fold-head" aria-expanded={ticketOpen}
+              onClick={() => setTicketOpen((v) => !v)}>
+              <span>التذكرة — كما تظهر للعميل</span>
+              <span>{ticketOpen ? 'إخفاء ▲' : 'عرض ▼'}</span>
+            </button>
+            {ticketOpen && (
+              <div className="ticket-zone" style={{ padding: '14px 6px', marginTop: 8 }}>
+                <Ticket order={order} whatsappNumber={whatsappNumber} />
+              </div>
+            )}
           </section>
 
           {actions.length > 0 && (
