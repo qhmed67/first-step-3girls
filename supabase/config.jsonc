@@ -449,6 +449,16 @@
     }
   },
 
+  "functions": {
+    "create-order": {
+      "verify_jwt": true
+    },
+    // Telegram cannot send a Supabase JWT; the webhook secret header is the auth.
+    "telegram-webhook": {
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
