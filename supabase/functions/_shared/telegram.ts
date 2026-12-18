@@ -10,7 +10,7 @@ export type NotifyOrder = {
   governorate: string
   address: string
   subtotal: number
-  shipping: number
+  shipping: number | null
   total: number
   currency: string
   createdAt: string
@@ -145,8 +145,12 @@ export async function notifyNewOrder(
     `${escapeHtml(order.productName)} — ${escapeHtml(order.offerLabel)} × ${order.qty}`,
     '',
     `السعر  <b>${money(order.subtotal)}</b>`,
-    `قيمة الشحن  <b>${order.shipping === 0 ? 'مجاني' : money(order.shipping)}</b>`,
-    `الإجمالي  <b>${money(order.total)}</b>`,
+    order.shipping === null
+      ? `قيمة الشحن  <b>يُحدد عند التأكيد</b>`
+      : `قيمة الشحن  <b>${order.shipping === 0 ? 'مجاني' : money(order.shipping)}</b>`,
+    order.shipping === null
+      ? `الإجمالي  <b>${money(order.subtotal)} + الشحن</b>`
+      : `الإجمالي  <b>${money(order.total)}</b>`,
     when ? `\n${escapeHtml(when)}` : '',
   ].filter((line) => line !== '')
 

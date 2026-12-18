@@ -43,7 +43,6 @@ export default function MyOrders() {
           <div className="ticket-list">
             {(orders ?? []).map((order) => (
               <Ticket key={order.code} order={order}
-                paymentAccounts={config?.payment_accounts ?? []}
                 whatsappNumber={config?.whatsapp_number ?? ''} />
             ))}
           </div>

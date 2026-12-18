@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PAYMENT_ACCOUNTS } from '../lib/paymentAccounts'
 
 export const STATUS_LABELS = {
   new: 'تم الاستلام',
@@ -61,7 +62,7 @@ function whatsappHref(number, order) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
 }
 
-export default function Ticket({ order, paymentAccounts = [], whatsappNumber = '' }) {
+export default function Ticket({ order, whatsappNumber = '' }) {
   const currency = order.currency || 'ج.م'
   const statusLabel = STATUS_LABELS[order.status] || order.status
   const waHref = whatsappHref(whatsappNumber, order)
@@ -103,8 +104,18 @@ export default function Ticket({ order, paymentAccounts = [], whatsappNumber = '
 
         <dl className="ticket-money">
           <div><dt>السعر</dt><dd>{money(order.subtotal)}</dd></div>
-          <div><dt>قيمة الشحن</dt><dd>{order.shipping === 0 ? 'مجاني' : money(order.shipping)}</dd></div>
-          <div className="ticket-total"><dt>الإجمالي</dt><dd>{money(order.total)}</dd></div>
+          <div>
+            <dt>قيمة الشحن</dt>
+            <dd>{order.shipping === null || order.shipping === undefined
+              ? <span className="ticket-shipping-tbc">سيتم التواصل معك بشأن مصاريف الشحن</span>
+              : order.shipping === 0 ? 'مجاني' : money(order.shipping)}</dd>
+          </div>
+          <div className="ticket-total">
+            <dt>الإجمالي</dt>
+            <dd>{order.shipping === null || order.shipping === undefined
+              ? <span className="ticket-total-note">السعر فقط لحد ما نحدد الشحن</span>
+              : money(order.total)}</dd>
+          </div>
         </dl>
 
         <div className="ticket-divider" />
@@ -115,18 +126,27 @@ export default function Ticket({ order, paymentAccounts = [], whatsappNumber = '
             <span className="ticket-pay-pill">عند الاستلام</span>
           </div>
           <p className="ticket-pay-text">
-            قيمة الدفع <b dir="ltr">{money(order.total)}</b>
-            {waHref ? ' — ابعتها لنا على واتساب، وتقدر كمان تحتفظ بصورة للتذكرة.' : ' — وتقدر تحتفظ بصورة للتذكرة.'}{' '}
-            هنراجع ونأكد عليك في أقرب وقت، سواء بعتت أو مبعتناش، عشان نأكد معاك.
+            {order.shipping === null || order.shipping === undefined ? (
+              <>
+                {waHref ? 'ابعتها لنا على واتساب، أو احتفظ بصورة للتذكرة. ' : 'احتفظ بصورة للتذكرة. '}
+                هنراجع ونأكد عليك في أقرب وقت، سواء بعتت أو مبعتناش، عشان نأكد معاك.
+              </>
+            ) : (
+              <>
+                قيمة الدفع <b dir="ltr">{money(order.total)}</b>
+                {waHref ? ' — ابعتها لنا على واتساب، وتقدر كمان تحتفظ بصورة للتذكرة.' : ' — وتقدر تحتفظ بصورة للتذكرة.'}{' '}
+                هنراجع ونأكد عليك في أقرب وقت، سواء بعتت أو مبعتناش، عشان نأكد معاك.
+              </>
+            )}
           </p>
 
-          {paymentAccounts.length > 0 && (
+          {PAYMENT_ACCOUNTS.length > 0 && (
             <div className="ticket-accounts">
               <p className="ticket-accounts-title">
                 <span aria-hidden="true" />حسابات التحويل<span aria-hidden="true" />
               </p>
               <ul>
-                {paymentAccounts.map((method, i) => {
+                {PAYMENT_ACCOUNTS.map((method, i) => {
                   const link = method.url && /^https?:\/\//.test(method.url) ? method.url : null
                   return (
                     <li key={`${method.label}-${method.number}-${i}`} className="ticket-account">
@@ -154,9 +174,6 @@ export default function Ticket({ order, paymentAccounts = [], whatsappNumber = '
             {waHref && (
               <a className="ticket-wa-btn" href={waHref} target="_blank" rel="noreferrer">ابعت على واتساب ↗</a>
             )}
-            <button type="button" className="ticket-print-btn" onClick={() => window.print()}>
-              احفظ التذكرة صورة/PDF
-            </button>
           </div>
         </section>
 

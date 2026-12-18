@@ -26,7 +26,8 @@ const bodySchema = z.object({
   website: z.string().max(0).optional(),
 }).strict()
 
-type Offer = { id: string; label: string; details?: string; qty?: number; price: number; shipping: number }
+type Offer = { id: string; label: string; details?: string; qty?: number; price: number; shipping?: number; free_shipping?: boolean }
+type Zone = { label?: string; price?: number; governorates?: string[] }
 
 /**
  * Turnstile verification. Fails closed: without a configured secret the
@@ -145,7 +146,7 @@ Deno.serve(async (req) => {
     // Server owns pricing: read the offer from config, never trust the client.
     const { data: config, error: configError } = await admin
       .from('product_config')
-      .select('product_name, currency, offers')
+      .select('product_name, currency, offers, delivery_mode, delivery_zones, default_shipping')
       .eq('id', 1)
       .maybeSingle()
     if (configError || !config) {
@@ -155,13 +156,26 @@ Deno.serve(async (req) => {
     const offers = Array.isArray(config.offers) ? (config.offers as Offer[]) : []
     const offer = offers.find((o) => o.id === body.offer_id)
     const price = offer ? cleanMoney(offer.price) : null
-    const shipping = offer ? cleanMoney(offer.shipping) : null
-    if (!offer || price === null || shipping === null) {
+    if (!offer || price === null) {
       return json({ error: 'invalid_offer' }, 400, cors)
     }
     const qty = Math.min(10, Math.max(1, Math.round(Number(offer.qty) || 1)))
     const subtotal = price
-    const total = price + shipping
+    // Delivery fee: free-shipping offers win, then on-contact (null), then
+    // the governorate's zone price, then the default fee. Server-owned.
+    const freeShipping = offer.free_shipping === undefined ? Number(offer.shipping) === 0 : offer.free_shipping === true
+    let shipping: number | null
+    if (freeShipping) {
+      shipping = 0
+    } else if (config.delivery_mode === 'on_contact') {
+      shipping = null
+    } else {
+      const gov = body.customer.governorate.trim()
+      const zones = Array.isArray(config.delivery_zones) ? (config.delivery_zones as Zone[]) : []
+      const zone = zones.find((z) => Array.isArray(z.governorates) && z.governorates.map((g) => String(g).trim()).includes(gov))
+      shipping = (zone ? cleanMoney(zone.price) : null) ?? cleanMoney(config.default_shipping) ?? cleanMoney(offer.shipping) ?? 0
+    }
+    const total = price + (shipping ?? 0)
 
     const row = {
       code: `MO-${randomOrderCode()}`,
