@@ -1,14 +1,17 @@
+import { useState } from 'react'
 import { MAX_IMAGES } from '../../lib/defaultConfig'
 import { imageUrl } from '../../lib/api'
 import { computeShipping } from '../../lib/delivery'
 
 /**
- * Product tab mirrors the storefront page: a live preview (hero + details
- * columns + checkout mock) on top, editors arranged in the same two-column
- * layout the customer sees. Buying inputs are preview-only here; they are
- * never editable controls.
+ * The product tab IS the storefront page, mirrored. Every editable block
+ * carries its own تعديل button; clicking it opens that block's editor
+ * inline underneath. Buying inputs stay preview-only (disabled), exactly
+ * like the customer page but not editable controls.
  */
 export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUpload, onRemoveImage, filePickers }) {
+  const [open, setOpen] = useState(null)
+  const toggle = (id) => setOpen((cur) => (cur === id ? null : id))
   const offers = cfg.offers ?? []
   const previewOffer = offers[0]
   const previewShipping = previewOffer ? computeShipping(cfg, '', previewOffer) : 0
@@ -16,22 +19,53 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
   const discount = previewOffer && oldTotal > previewOffer.price
     ? Math.round((1 - previewOffer.price / oldTotal) * 100) : 0
 
+  function EditButton({ id }) {
+    return (
+      <button type="button" className="edit-btn" aria-expanded={open === id} onClick={() => toggle(id)}>
+        {open === id ? 'إغلاق ✕' : '✎ تعديل'}
+      </button>
+    )
+  }
+
   function setContent(i, value) {
     setCfg((c) => ({ ...c, contents: (c.contents ?? []).map((s, j) => (j === i ? value : s)) }))
   }
   function setFact(i, key, value) {
     setCfg((c) => ({ ...c, facts: (c.facts ?? []).map((f, j) => (j === i ? { ...f, [key]: value } : f)) }))
   }
+  function setOffer(i, key, value) {
+    setCfg((c) => ({ ...c, offers: c.offers.map((o, j) => (j === i ? { ...o, [key]: value } : o)) }))
+  }
 
   return (
     <form className="admin-card" onSubmit={onSave}>
-      <h2>معاينة المنتج كما يظهر للعميل</h2>
+      <h2>المنتج كما يظهر للعميل — اضغط «تعديل» بجانب أي جزء لتغييره</h2>
+
+      {/* Brand bar */}
+      <div className="mirror-block">
+        <EditButton id="brand" />
+        <div className="mirror-brandbar">
+          <img src="/logo.webp" alt="Monly" className="brand-logo-img" />
+          <span>{cfg.tagline}</span>
+        </div>
+        {open === 'brand' && (
+          <div className="edit-panel">
+            <div className="field"><label htmlFor="f-brand">اسم البراند</label>
+              <input id="f-brand" dir="ltr" value={cfg.brand} onChange={bind('brand')} /></div>
+            <div className="field"><label htmlFor="f-tagline">سطر البراند الصغير (يظهر في الهيدر)</label>
+              <input id="f-tagline" value={cfg.tagline} onChange={bind('tagline')} /></div>
+          </div>
+        )}
+      </div>
+
       <div className="preview-hero">
-        <div>
+        {/* Photo */}
+        <div className="mirror-block">
+          <EditButton id="photos" />
           <div className="photo-frame" style={{ aspectRatio: '4/3' }}>
             {cfg.images?.[0]
               ? <img src={imageUrl(cfg.images[0])} alt="" />
-              : <div className="preview-photo-empty">لا توجد صورة بعد — ارفع واحدة من الأسفل</div>}
+              : <div className="preview-photo-empty">لا توجد صورة بعد — اضغط تعديل للرفع</div>}
             {discount > 0 && <span className="photo-badge">خصم {discount}%</span>}
           </div>
           {cfg.images?.length > 1 && (
@@ -43,23 +77,86 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
               ))}
             </div>
           )}
+          {open === 'photos' && (
+            <div className="edit-panel">
+              <div className="admin-images">
+                {cfg.images.map((path, i) => (
+                  <figure key={`${path}-${i}`} className="admin-image">
+                    <img src={imageUrl(path)} alt="" />
+                    <figcaption>
+                      <button type="button" onClick={() => filePickers.current[i]?.click()}>استبدال</button>
+                      <button type="button" onClick={() => onRemoveImage(i)}>حذف</button>
+                    </figcaption>
+                    <input
+                      ref={(el) => { filePickers.current[i] = el }}
+                      type="file" accept="image/*" hidden
+                      onChange={(e) => { onUpload(e.target.files[0], i); e.target.value = '' }}
+                    />
+                  </figure>
+                ))}
+                {cfg.images.length < MAX_IMAGES && (
+                  <label className="admin-image-add">
+                    + إضافة صورة ({cfg.images.length}/{MAX_IMAGES})
+                    <input type="file" accept="image/*" hidden
+                      onChange={(e) => { onUpload(e.target.files[0], null); e.target.value = '' }} />
+                  </label>
+                )}
+              </div>
+              <p className="cod-note">الحد الأقصى {MAX_IMAGES} صور · 20 ميجا للصورة. المحذوف يُحذف من التخزين بعد الحفظ.</p>
+            </div>
+          )}
         </div>
+
         <div>
-          {cfg.kicker && <p className="kicker">{cfg.kicker}</p>}
-          <h3 className="product-name">{cfg.product_name || 'اسم المنتج'}</h3>
-          {cfg.bio && <p className="summary">{cfg.bio}</p>}
-          <div className="price-row">
-            <span className="sale-price">{previewOffer?.price ?? cfg.price} {cfg.currency}</span>
-            {discount > 0 && <span className="old-price">{oldTotal} {cfg.currency}</span>}
-            {discount > 0 && <span className="discount-pill">وفّر {discount}%</span>}
+          {/* Title + bio */}
+          <div className="mirror-block">
+            <EditButton id="title" />
+            {cfg.kicker && <p className="kicker">{cfg.kicker}</p>}
+            <h3 className="product-name">{cfg.product_name || 'اسم المنتج'}</h3>
+            {cfg.bio && <p className="summary">{cfg.bio}</p>}
+            {open === 'title' && (
+              <div className="edit-panel">
+                <div className="field"><label htmlFor="f-kicker">نص صغير فوق الاسم</label>
+                  <input id="f-kicker" value={cfg.kicker ?? ''} onChange={bind('kicker')} /></div>
+                <div className="field"><label htmlFor="f-name">اسم المنتج</label>
+                  <input id="f-name" value={cfg.product_name} onChange={bind('product_name')} /></div>
+                <div className="field"><label htmlFor="f-bio">نبذة المنتج (bio)</label>
+                  <textarea id="f-bio" rows="3" value={cfg.bio ?? ''} onChange={bind('bio')} /></div>
+              </div>
+            )}
           </div>
-          <button type="button" className="cta-btn" disabled>اضغط هنا للشراء</button>
-          <p className="cod-note">معاينة فقط — التعديل في الحقول بالأسفل</p>
+
+          {/* Price */}
+          <div className="mirror-block">
+            <EditButton id="price" />
+            <div className="price-row" style={{ marginBottom: 0 }}>
+              <span className="sale-price">{previewOffer?.price ?? cfg.price} {cfg.currency}</span>
+              {discount > 0 && <span className="old-price">{oldTotal} {cfg.currency}</span>}
+              {discount > 0 && <span className="discount-pill">وفّر {discount}%</span>}
+            </div>
+            {open === 'price' && (
+              <div className="edit-panel">
+                <div className="field-row">
+                  <div className="field"><label htmlFor="f-price">السعر الأساسي</label>
+                    <input id="f-price" type="number" min="0" value={cfg.price} onChange={bind('price')} /></div>
+                  <div className="field"><label htmlFor="f-old">السعر قبل الخصم</label>
+                    <input id="f-old" type="number" min="0" value={cfg.old_price ?? ''} onChange={bind('old_price')} /></div>
+                  <div className="field"><label htmlFor="f-cur">العملة</label>
+                    <input id="f-cur" value={cfg.currency} onChange={bind('currency')} /></div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button type="button" className="cta-btn" style={{ marginTop: 14 }} disabled>اضغط هنا للشراء</button>
+          <p className="cod-note">معاينة فقط — التعديل بأزرار «تعديل» بجانب كل جزء</p>
         </div>
       </div>
 
-      <div className="preview-checkout" aria-hidden="true">
-        <div className="checkout-card">
+      {/* Checkout preview: offers editable, buying inputs preview-only */}
+      <div className="mirror-block">
+        <EditButton id="offers" />
+        <div className="checkout-card" style={{ boxShadow: 'none' }}>
           <h3 className="section-head">اختر العرض</h3>
           <div className="offers">
             {offers.map((o, i) => (
@@ -73,8 +170,43 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
               </div>
             ))}
           </div>
+          {open === 'offers' && (
+            <div className="edit-panel">
+              {offers.map((o, i) => (
+                <div className="admin-offer" key={o.id ?? i}>
+                  <div className="field"><label>اسم العرض</label>
+                    <input value={o.label} onChange={(e) => setOffer(i, 'label', e.target.value)} /></div>
+                  <div className="field"><label>تفاصيل العرض</label>
+                    <input value={o.details ?? ''} onChange={(e) => setOffer(i, 'details', e.target.value)} /></div>
+                  <div className="field"><label>شارة العرض (اختياري)</label>
+                    <input value={o.badge ?? ''} onChange={(e) => setOffer(i, 'badge', e.target.value)} /></div>
+                  <div className="field-row">
+                    <div className="field"><label>الكمية</label>
+                      <input type="number" min="1" value={o.qty} onChange={(e) => setOffer(i, 'qty', e.target.value)} /></div>
+                    <div className="field"><label>السعر</label>
+                      <input type="number" min="0" value={o.price} onChange={(e) => setOffer(i, 'price', e.target.value)} /></div>
+                    <div className="field check-field"><label>الشحن</label>
+                      <label className="check-label">
+                        <input type="checkbox" checked={!!o.free_shipping || (o.free_shipping === undefined && Number(o.shipping) === 0)}
+                          onChange={(e) => setOffer(i, 'free_shipping', e.target.checked)} />
+                        شحن مجاني لهذا العرض
+                      </label></div>
+                  </div>
+                  {offers.length > 1 && (
+                    <button type="button" className="mini-btn"
+                      onClick={() => setCfg((c) => ({ ...c, offers: c.offers.filter((_, j) => j !== i) }))}>حذف العرض</button>
+                  )}
+                </div>
+              ))}
+              <button type="button" className="cta-btn secondary"
+                onClick={() => setCfg((c) => ({ ...c, offers: [...c.offers, { id: crypto.randomUUID(), label: '', details: '', qty: 1, price: 0, free_shipping: false }] }))}>
+                + عرض جديد
+              </button>
+            </div>
+          )}
         </div>
-        <div className="checkout-card">
+
+        <div className="checkout-card" style={{ boxShadow: 'none', marginTop: 14 }}>
           <h3 className="section-head">يرجى ادخال معلوماتك لإكمال <b>الطلب</b></h3>
           <div className="field"><input disabled placeholder="اسمك بالكامل" /></div>
           <div className="field"><input disabled placeholder="رقم الهاتف" /></div>
@@ -90,98 +222,81 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
         </div>
       </div>
 
-      <h2>تعديل المنتج</h2>
-      <div className="field"><label htmlFor="f-brand">اسم البراند</label>
-        <input id="f-brand" dir="ltr" value={cfg.brand} onChange={bind('brand')} /></div>
-      <div className="field"><label htmlFor="f-tagline">سطر البراند الصغير (يظهر في الهيدر)</label>
-        <input id="f-tagline" value={cfg.tagline} onChange={bind('tagline')} /></div>
-      <div className="field"><label htmlFor="f-kicker">نص صغير فوق الاسم</label>
-        <input id="f-kicker" value={cfg.kicker ?? ''} onChange={bind('kicker')} /></div>
-      <div className="field"><label htmlFor="f-name">اسم المنتج</label>
-        <input id="f-name" value={cfg.product_name} onChange={bind('product_name')} /></div>
-      <div className="field"><label htmlFor="f-bio">نبذة المنتج (bio)</label>
-        <textarea id="f-bio" rows="3" value={cfg.bio ?? ''} onChange={bind('bio')} /></div>
-      <div className="field-row">
-        <div className="field"><label htmlFor="f-price">السعر الأساسي</label>
-          <input id="f-price" type="number" min="0" value={cfg.price} onChange={bind('price')} /></div>
-        <div className="field"><label htmlFor="f-old">السعر قبل الخصم</label>
-          <input id="f-old" type="number" min="0" value={cfg.old_price ?? ''} onChange={bind('old_price')} /></div>
-        <div className="field"><label htmlFor="f-cur">العملة</label>
-          <input id="f-cur" value={cfg.currency} onChange={bind('currency')} /></div>
-      </div>
-      <div className="field"><label htmlFor="f-footer">نص الفوتر</label>
-        <input id="f-footer" value={cfg.footer_note ?? ''} onChange={bind('footer_note')} /></div>
-
-      <h2>صور المنتج (الحد الأقصى {MAX_IMAGES} صور · 20 ميجا للصورة)</h2>
-      <div className="admin-images">
-        {cfg.images.map((path, i) => (
-          <figure key={`${path}-${i}`} className="admin-image">
-            <img src={imageUrl(path)} alt="" />
-            <figcaption>
-              <button type="button" onClick={() => filePickers.current[i]?.click()}>استبدال</button>
-              <button type="button" onClick={() => onRemoveImage(i)}>حذف</button>
-            </figcaption>
-            <input
-              ref={(el) => { filePickers.current[i] = el }}
-              type="file" accept="image/*" hidden
-              onChange={(e) => { onUpload(e.target.files[0], i); e.target.value = '' }}
-            />
-          </figure>
-        ))}
-        {cfg.images.length < MAX_IMAGES && (
-          <label className="admin-image-add">
-            + إضافة صورة ({cfg.images.length}/{MAX_IMAGES})
-            <input type="file" accept="image/*" hidden
-              onChange={(e) => { onUpload(e.target.files[0], null); e.target.value = '' }} />
-          </label>
-        )}
-      </div>
-      <p className="cod-note">عند استبدال صورة أو حذفها ثم الحفظ، تُحذف الصور القديمة من تخزين Supabase تلقائيًا.</p>
-
-      <h2>تفاصيل المنتج — كما تظهر للعميل</h2>
+      {/* Details: two columns exactly like the customer page */}
       <div className="details-editors">
-        <div className="edit-col">
-          <div className="field">
-            <label htmlFor="f-contents-title">عنوان عمود المحتويات</label>
-            <input id="f-contents-title" value={cfg.contents_title ?? ''} onChange={bind('contents_title')} />
+        <div className="mirror-block">
+          <EditButton id="contents" />
+          <div className="details-block">
+            <h2>{cfg.contents_title || 'محتويات المنتج'}</h2>
+            <ul className="contents-list">
+              {(cfg.contents ?? []).map((line, i) => <li key={i}>{line}</li>)}
+            </ul>
           </div>
-          {(cfg.contents ?? []).map((line, i) => (
-            <div className="edit-row" key={`c-${i}`}>
-              <div className="field" style={{ flex: 1, marginTop: 0 }}>
-                <input value={line} onChange={(e) => setContent(i, e.target.value)} aria-label={`سطر المحتوى ${i + 1}`} />
-              </div>
-              <button type="button" className="mini-btn"
-                onClick={() => setCfg((c) => ({ ...c, contents: c.contents.filter((_, j) => j !== i) }))}>حذف</button>
+          {open === 'contents' && (
+            <div className="edit-panel">
+              <div className="field"><label htmlFor="f-contents-title">عنوان العمود</label>
+                <input id="f-contents-title" value={cfg.contents_title ?? ''} onChange={bind('contents_title')} /></div>
+              {(cfg.contents ?? []).map((line, i) => (
+                <div className="edit-row" key={`c-${i}`}>
+                  <div className="field" style={{ flex: 1, marginTop: 0 }}>
+                    <input value={line} onChange={(e) => setContent(i, e.target.value)} aria-label={`سطر المحتوى ${i + 1}`} />
+                  </div>
+                  <button type="button" className="mini-btn"
+                    onClick={() => setCfg((c) => ({ ...c, contents: c.contents.filter((_, j) => j !== i) }))}>حذف</button>
+                </div>
+              ))}
+              <button type="button" className="cta-btn secondary"
+                onClick={() => setCfg((c) => ({ ...c, contents: [...(c.contents ?? []), ''] }))}>+ سطر محتوى</button>
             </div>
-          ))}
-          <button type="button" className="cta-btn secondary"
-            onClick={() => setCfg((c) => ({ ...c, contents: [...(c.contents ?? []), ''] }))}>
-            + سطر محتوى
-          </button>
+          )}
         </div>
 
-        <div className="edit-col">
-          <div className="field">
-            <label htmlFor="f-facts-title">عنوان عمود الشحن والدفع</label>
-            <input id="f-facts-title" value={cfg.facts_title ?? ''} onChange={bind('facts_title')} />
+        <div className="mirror-block">
+          <EditButton id="facts" />
+          <div className="details-block">
+            <h2>{cfg.facts_title || 'الشحن والدفع'}</h2>
+            <dl className="facts">
+              {(cfg.facts ?? []).map((f, i) => (
+                <div key={i}><dt>{f.label}</dt><dd>{f.value}</dd></div>
+              ))}
+            </dl>
           </div>
-          {(cfg.facts ?? []).map((f, i) => (
-            <div className="edit-row" key={`f-${i}`}>
-              <div className="field" style={{ flex: 1, marginTop: 0 }}>
-                <input value={f.label} onChange={(e) => setFact(i, 'label', e.target.value)} aria-label="عنوان السطر" />
-              </div>
-              <div className="field" style={{ flex: 1, marginTop: 0 }}>
-                <input value={f.value} onChange={(e) => setFact(i, 'value', e.target.value)} aria-label="قيمة السطر" />
-              </div>
-              <button type="button" className="mini-btn"
-                onClick={() => setCfg((c) => ({ ...c, facts: c.facts.filter((_, j) => j !== i) }))}>حذف</button>
+          {open === 'facts' && (
+            <div className="edit-panel">
+              <div className="field"><label htmlFor="f-facts-title">عنوان العمود</label>
+                <input id="f-facts-title" value={cfg.facts_title ?? ''} onChange={bind('facts_title')} /></div>
+              {(cfg.facts ?? []).map((f, i) => (
+                <div className="edit-row" key={`f-${i}`}>
+                  <div className="field" style={{ flex: 1, marginTop: 0 }}>
+                    <input value={f.label} onChange={(e) => setFact(i, 'label', e.target.value)} aria-label="عنوان السطر" />
+                  </div>
+                  <div className="field" style={{ flex: 1, marginTop: 0 }}>
+                    <input value={f.value} onChange={(e) => setFact(i, 'value', e.target.value)} aria-label="قيمة السطر" />
+                  </div>
+                  <button type="button" className="mini-btn"
+                    onClick={() => setCfg((c) => ({ ...c, facts: c.facts.filter((_, j) => j !== i) }))}>حذف</button>
+                </div>
+              ))}
+              <button type="button" className="cta-btn secondary"
+                onClick={() => setCfg((c) => ({ ...c, facts: [...(c.facts ?? []), { label: '', value: '' }] }))}>+ سطر شحن ودفع</button>
             </div>
-          ))}
-          <button type="button" className="cta-btn secondary"
-            onClick={() => setCfg((c) => ({ ...c, facts: [...(c.facts ?? []), { label: '', value: '' }] }))}>
-            + سطر شحن ودفع
-          </button>
+          )}
         </div>
+      </div>
+
+      {/* Footer */}
+      <div className="mirror-block">
+        <EditButton id="footer" />
+        <div className="mirror-footer">
+          <img src="/logo.webp" alt="Monly" className="brand-logo-img" />
+          <p>{cfg.footer_note}</p>
+        </div>
+        {open === 'footer' && (
+          <div className="edit-panel">
+            <div className="field"><label htmlFor="f-footer">نص الفوتر</label>
+              <input id="f-footer" value={cfg.footer_note ?? ''} onChange={bind('footer_note')} /></div>
+          </div>
+        )}
       </div>
 
       <button type="submit" className="cta-btn admin-save" disabled={busy}>

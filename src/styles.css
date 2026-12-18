@@ -335,6 +335,18 @@ button{font-family:inherit}
 .edit-row{display:flex;gap:8px;align-items:center;margin-top:8px}
 .edit-row .mini-btn{height:52px;flex-shrink:0}
 
+/* Mirrored page editor: edit button per block, inline widget below it */
+.mirror-block{position:relative;border:1.5px dashed var(--border);border-radius:16px;padding:36px 14px 14px;margin-top:14px;background:#fff}
+.mirror-block:hover{border-color:#c9c9c9}
+.edit-btn{position:absolute;top:10px;inset-inline-end:10px;z-index:2;background:#fff;border:1px solid rgb(var(--primary));color:rgb(var(--primary));border-radius:999px;padding:4px 14px;font-size:12px;font-weight:800;cursor:pointer}
+.edit-btn:hover{background:rgba(var(--primary),.08)}
+.edit-panel{margin-top:14px;border-top:1px dashed var(--border);padding-top:12px}
+.mirror-brandbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mirror-brandbar span{color:var(--secondary);font-size:14px}
+.mirror-footer{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.mirror-footer p{color:var(--secondary);font-size:14px}
+.preview-hero .mirror-block{margin-top:0}
+
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none !important;animation:none !important}
