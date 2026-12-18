@@ -10,7 +10,7 @@ const admin = createClient(
 
 // Staff bot: shared team password activates an account (telegram_staff).
 // Staff never change an order from here; the dashboard owns transitions.
-// Commands: /orders (with period buttons), /products, /end.
+// Commands: /orders (with period buttons), /product, /end.
 
 type Status = 'new' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled'
 
@@ -117,7 +117,7 @@ async function activateStaff(input: { id: number; chatId: number; name: string }
     input.chatId,
     error
       ? 'تم التحقق، لكن حصل خطأ في تسجيل الحساب. جرّب تبعت كلمة السر تاني.'
-      : '<b>تم التحقق بنجاح</b>\n\nالأوامر المتاحة: /orders عدد الطلبات · /products المنتج والعروض · /end إنهاء الصلاحية.',
+      : '<b>تم التحقق بنجاح</b>\n\nالأوامر المتاحة: /orders عدد الطلبات · /product المنتج والعروض · /end إنهاء الصلاحية.',
   )
 }
 
@@ -306,9 +306,15 @@ Deno.serve(async (req) => {
   const name = message.from.username || message.from.first_name || `tg:${id}`
   const text = message.text?.trim() ?? ''
 
-  // /start never reveals anything. It only asks for the team password.
+  // /start never reveals anything. An already-activated account skips the
+  // password; anyone else only sees the prompt.
   if (text.startsWith('/start')) {
-    await reply(chatId, passwordPrompt())
+    const staff = await isStaff(id)
+    if (staff.allowed) {
+      await reply(chatId, 'أنت مسجل بالفعل كأدمن. الأوامر: /orders · /product · /end')
+    } else {
+      await reply(chatId, passwordPrompt())
+    }
     return json({ ok: true })
   }
 
@@ -335,7 +341,7 @@ Deno.serve(async (req) => {
       return json({ ok: true })
     }
 
-    if (text.startsWith('/products')) {
+    if (text.split(/\s+/)[0] === '/product') {
       await reply(chatId, await productsReport())
       return json({ ok: true })
     }
@@ -346,7 +352,7 @@ Deno.serve(async (req) => {
       return json({ ok: true })
     }
 
-    await reply(chatId, 'الأوامر المتاحة: /orders · /products · /end')
+    await reply(chatId, 'الأوامر المتاحة: /orders · /product · /end')
     return json({ ok: true })
   }
 
