@@ -62,7 +62,7 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
         {/* Photo */}
         <div className="mirror-block">
           <EditButton id="photos" />
-          <div className="photo-frame" style={{ aspectRatio: '4/3' }}>
+          <div className="photo-frame">
             {cfg.images?.[0]
               ? <img src={imageUrl(cfg.images[0])} alt="" />
               : <div className="preview-photo-empty">لا توجد صورة بعد — اضغط تعديل للرفع</div>}
@@ -154,7 +154,7 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
       </div>
 
       {/* Checkout preview: offers editable, buying inputs preview-only */}
-      <div className="mirror-block">
+      <div className="mirror-block narrow">
         <EditButton id="offers" />
         <div className="checkout-card" style={{ boxShadow: 'none' }}>
           <h3 className="section-head">اختر العرض</h3>
@@ -178,11 +178,7 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
                     <input value={o.label} onChange={(e) => setOffer(i, 'label', e.target.value)} /></div>
                   <div className="field"><label>تفاصيل العرض</label>
                     <input value={o.details ?? ''} onChange={(e) => setOffer(i, 'details', e.target.value)} /></div>
-                  <div className="field"><label>شارة العرض (اختياري)</label>
-                    <input value={o.badge ?? ''} onChange={(e) => setOffer(i, 'badge', e.target.value)} /></div>
                   <div className="field-row">
-                    <div className="field"><label>الكمية</label>
-                      <input type="number" min="1" value={o.qty} onChange={(e) => setOffer(i, 'qty', e.target.value)} /></div>
                     <div className="field"><label>السعر</label>
                       <input type="number" min="0" value={o.price} onChange={(e) => setOffer(i, 'price', e.target.value)} /></div>
                     <div className="field check-field"><label>الشحن</label>

@@ -156,8 +156,8 @@ export default function AdminDashboard() {
       offers: cfg.offers.map((o) => {
         const free = o.free_shipping === undefined ? Number(o.shipping) === 0 : !!o.free_shipping
         return {
-          id: o.id || crypto.randomUUID(), label: o.label.trim(), details: o.details ?? '', badge: o.badge?.trim() ?? '',
-          qty: Number(o.qty) || 1, price: Number(o.price),
+          id: o.id || crypto.randomUUID(), label: o.label.trim(), details: o.details ?? '', badge: '',
+          qty: 1, price: Number(o.price),
           free_shipping: free, shipping: free ? 0 : Number(o.shipping) || 0,
         }
       }),
