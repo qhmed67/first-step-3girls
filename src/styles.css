@@ -102,7 +102,8 @@ button{font-family:inherit}
 .icon-field textarea{min-height:92px}
 .field-icon{position:absolute;inset-inline-start:14px;top:16px;color:var(--muted);pointer-events:none;display:flex}
 .field-icon-end{position:absolute;inset-inline-end:12px;top:16px;color:var(--muted);pointer-events:none;display:flex}
-.field-row{display:grid;grid-template-columns:1fr;gap:0 14px}
+.field-row{display:grid;grid-template-columns:1fr;gap:0 14px;align-items:end}
+.field-row .mini-btn{height:52px;margin-bottom:0}
 @media(min-width:640px){.field-row{grid-template-columns:repeat(3,1fr)}.field-row:has(> :nth-child(2)){grid-template-columns:1fr 1fr}}
 .turnstile-box{display:flex;justify-content:center;margin:16px 0 4px;min-height:65px}
 .form-error{background:var(--danger-surface);color:var(--danger-text);border:1px solid var(--danger-text);border-radius:var(--r-input);padding:10px 14px;margin-top:14px;font-size:14px;font-weight:700}
@@ -235,6 +236,12 @@ button{font-family:inherit}
 .admin-image-add{width:150px;min-height:172px;border:1.5px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:14px;cursor:pointer;padding:12px;color:rgb(var(--primary))}
 .admin-offer{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
 .gov-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.mode-option{position:relative;display:block;width:100%;text-align:right;background:#fff;color:var(--ink);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;padding-inline-end:52px;cursor:pointer;font-size:15px;transition:border-color var(--dur) ease,background-color var(--dur) ease}
+.mode-option:hover{border-color:#c4c4c4}
+.mode-option.selected{border-color:rgb(var(--primary));background:rgba(var(--primary),.07)}
+.mode-option .offer-radio{position:absolute;top:16px;inset-inline-end:16px;width:22px;height:22px;border-radius:50%;border:1.5px solid #b6beb6}
+.mode-option.selected .offer-radio{border-color:rgb(var(--primary));background:rgb(var(--primary))}
+.mode-option.selected .offer-radio::after{content:'';position:absolute;inset:5px;border-radius:50%;background:#fff}
 .check-field .check-label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer}
 .check-field input[type='checkbox']{width:20px;height:20px;accent-color:rgb(var(--primary));flex-shrink:0}
 .admin-save{margin-top:24px}
@@ -245,6 +252,10 @@ button{font-family:inherit}
 
 @media(max-width:560px){
   .header-note{display:none}
+  .admin-nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .admin-tab{flex-shrink:0;white-space:nowrap}
+  .admin-head{gap:8px}
+  .field-row .mini-btn{width:100%}
   .container{padding-inline:14px}
   .checkout{padding:16px}
   .ticket-zone{padding:16px 8px}
