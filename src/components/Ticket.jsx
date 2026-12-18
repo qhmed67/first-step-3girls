@@ -123,19 +123,19 @@ export default function Ticket({ order, whatsappNumber = '' }) {
         <section aria-labelledby="ticket-payment">
           <div className="ticket-pay-head">
             <h2 id="ticket-payment">الدفع</h2>
-            <span className="ticket-pay-pill">عند الاستلام</span>
+            <span className="ticket-pay-pill">سيتم التواصل معك</span>
           </div>
           <p className="ticket-pay-text">
             {order.shipping === null || order.shipping === undefined ? (
               <>
-                {waHref ? 'ابعتها لنا على واتساب، أو احتفظ بصورة للتذكرة. ' : 'احتفظ بصورة للتذكرة. '}
-                هنراجع ونأكد عليك في أقرب وقت، سواء بعتت أو مبعتناش، عشان نأكد معاك.
+                ادفع من خلال هذا اللينك السعر المطلوب وخذ سكرين شوت وارسلها لنا ونحن سنتواصل
+                معك، أو تواصل معنا وادفع — الخيارات كلها متاحة، المهم راحتك.
               </>
             ) : (
               <>
-                قيمة الدفع <b dir="ltr">{money(order.total)}</b>
-                {waHref ? ' — ابعتها لنا على واتساب، وتقدر كمان تحتفظ بصورة للتذكرة.' : ' — وتقدر تحتفظ بصورة للتذكرة.'}{' '}
-                هنراجع ونأكد عليك في أقرب وقت، سواء بعتت أو مبعتناش، عشان نأكد معاك.
+                ادفع من خلال هذا اللينك السعر المطلوب <b dir="ltr">{money(order.total)}</b> وخذ
+                سكرين شوت وارسلها لنا ونحن سنتواصل معك، أو تواصل معنا وادفع — الخيارات كلها
+                متاحة، المهم راحتك.
               </>
             )}
           </p>
@@ -181,7 +181,7 @@ export default function Ticket({ order, whatsappNumber = '' }) {
         <div aria-hidden="true" className="ticket-barcode" style={barcodeStyle(order.code)} />
         <div className="ticket-foot">
           <p>{formatDate(order.created_at)}</p>
-          <p>الأسعار تقديرية حتى تأكيد الطلب.</p>
+          <p>سيتم تأكيد الطلب بالتواصل معك</p>
         </div>
 
         {order.status === 'delivered' && <p className="ticket-stamp stamp-ok">تم التسليم</p>}
