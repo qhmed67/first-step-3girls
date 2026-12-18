@@ -220,7 +220,13 @@ export default function OrdersSection({ orders, onStatusChange, onRefresh, whats
 
   function exportCsv() {
     const header = ['code', 'status', 'name', 'phone', 'governorate', 'address', 'product_name', 'offer', 'qty', 'subtotal', 'shipping', 'total', 'currency', 'created_at']
-    const escape = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`
+    // Customer-typed fields can start with = + - @ and run as formulas in
+    // Excel; prefix them so a CSV opened by the owner stays inert data.
+    const escape = (value) => {
+      let text = String(value ?? '')
+      if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
+      return `"${text.replaceAll('"', '""')}"`
+    }
     const rows = filtered.map((order) => [
       order.code,
       STATUS_LABELS[order.status] || order.status,
