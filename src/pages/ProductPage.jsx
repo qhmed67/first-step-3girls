@@ -190,7 +190,7 @@ export default function ProductPage() {
                     onClick={() => setCreated(null)}
                     disabled={cooldown > 0}
                   >
-                    {cooldown > 0 ? `طلب جديد بعد ${cooldown} ثانية` : 'طلب جديد'}
+                    {cooldown > 0 ? `هل تريد ان تطلب طلبا جديدا ؟ انتظر ${cooldown} ثانية واطلب` : 'طلب جديد'}
                   </button>
                   <p className="assurance"><Link className="text-link" to="/my-orders">عرض كل طلباتي</Link></p>
                 </div>
@@ -278,7 +278,6 @@ export default function ProductPage() {
                   <button type="submit" className="cta-btn" disabled={submitting || cooldown > 0}>
                     {submitting ? 'جاري إرسال الطلب…' : cooldown > 0 ? `انتظر ${cooldown} ثانية` : 'اضغط هنا للشراء'}
                   </button>
-                  <p className="cod-note">هنتصل بك لتأكيد الطلب قبل الشحن. الدفع نقدًا عند الاستلام.</p>
                   <p className="cod-note">يمكن إرسال طلب واحد كل ٣٠ ثانية.</p>
                   </section>
                 </form>
