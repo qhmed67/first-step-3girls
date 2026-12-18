@@ -29,17 +29,17 @@ export default function DeliverySection({ cfg, bind, setCfg, onSave, busy }) {
       <h2>طريقة حساب الشحن</h2>
       <div className="offers" role="radiogroup" aria-label="طريقة حساب الشحن">
         <button type="button" role="radio" aria-checked={mode === 'zones'}
-          className={mode === 'zones' ? 'offer selected' : 'offer'}
+          className={mode === 'zones' ? 'mode-option selected' : 'mode-option'}
           onClick={() => setCfg((c) => ({ ...c, delivery_mode: 'zones' }))}>
           <span className="offer-radio" aria-hidden="true" />
-          <span className="offer-text"><strong>حسب المحافظة</strong>
+          <span className="offer-main"><strong>حسب المحافظة</strong>
             <small>كل مجموعة محافظات لها سعر، وباقي المحافظات بسعر افتراضي</small></span>
         </button>
         <button type="button" role="radio" aria-checked={mode === 'on_contact'}
-          className={mode === 'on_contact' ? 'offer selected' : 'offer'}
+          className={mode === 'on_contact' ? 'mode-option selected' : 'mode-option'}
           onClick={() => setCfg((c) => ({ ...c, delivery_mode: 'on_contact' }))}>
           <span className="offer-radio" aria-hidden="true" />
-          <span className="offer-text"><strong>عند التواصل</strong>
+          <span className="offer-main"><strong>عند التواصل</strong>
             <small>الشحن يُحسب ويُؤكَّد من البائع عند مكالمة العميل</small></span>
         </button>
       </div>
