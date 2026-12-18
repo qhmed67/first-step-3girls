@@ -15,7 +15,7 @@ const uuid = z.string().uuid()
 const bodySchema = z.object({
   customer: z.object({
     name: z.string().trim().min(2).max(80),
-    phone: z.string().regex(/^01[0125][0-9]{8}$/),
+    phone: z.string().trim().min(11).max(16),
     governorate: z.string().trim().min(1).max(80),
     address: z.string().trim().min(5).max(240),
   }).strict(),
@@ -50,6 +50,14 @@ async function verifyTurnstile(token: string | null | undefined, ip: string): Pr
   } catch {
     return 'failed'
   }
+}
+
+/** Accepts 01xxxxxxxxx or +20xxxxxxxxxx; always stores the local 01 form. */
+function normalizePhone(raw: string): string | null {
+  const v = raw.replace(/[\s-]/g, '')
+  if (/^01[0125][0-9]{8}$/.test(v)) return v
+  const intl = v.match(/^(?:\+?20)(1[0125][0-9]{8})$/)
+  return intl ? `0${intl[1]}` : null
 }
 
 function cleanMoney(value: unknown): number | null {
@@ -113,8 +121,10 @@ Deno.serve(async (req) => {
 
     // Salt with the service key (always present here) instead of a weak default.
     const salt = Deno.env.get('IP_HASH_SALT') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? 'no-salt'
+    const phone = normalizePhone(body.customer.phone)
+    if (!phone) return json({ error: 'invalid_input', fields: ['customer.phone'] }, 400, cors)
     const ipHash = await sha256Hex(`${salt}:${ip}`)
-    const phoneHash = await sha256Hex(`${salt}:${body.customer.phone}`)
+    const phoneHash = await sha256Hex(`${salt}:${phone}`)
 
     // One order per 30 seconds per IP or phone (sliding window, server-owned).
     const since = new Date(Date.now() - 30_000).toISOString()
@@ -183,7 +193,7 @@ Deno.serve(async (req) => {
       idempotency_key: body.idempotency_key,
       client_id: body.client_id ?? null,
       customer_name: body.customer.name,
-      phone: body.customer.phone,
+      phone,
       governorate: body.customer.governorate,
       address: body.customer.address,
       offer_id: offer.id,

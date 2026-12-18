@@ -26,6 +26,14 @@ const ICON = {
   info: (<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></>),
 }
 
+/** Accepts 01xxxxxxxxx or +20xxxxxxxxxx; always stores the local 01 form. */
+function normalizePhone(raw) {
+  const v = String(raw || '').replace(/[\s-]/g, '')
+  if (/^01[0125]\d{8}$/.test(v)) return v
+  const intl = v.match(/^(?:\+?20)(1[0125]\d{8})$/)
+  return intl ? `0${intl[1]}` : null
+}
+
 export default function ProductPage() {
   const [config, setConfig] = useState(null)
   const [photo, setPhoto] = useState(0)
@@ -65,7 +73,7 @@ export default function ProductPage() {
 
   function validate() {
     if (fields.name.trim().length < 2) return 'من فضلك ادخل اسمك بالكامل'
-    if (!/^01[0125]\d{8}$/.test(fields.phone.replace(/[\s-]/g, ''))) return 'من فضلك ادخل رقم موبايل مصري صحيح من ١١ رقمًا'
+    if (!normalizePhone(fields.phone)) return 'من فضلك ادخل رقم موبايل صحيح بصيغة 01xxxxxxxxx أو +20xxxxxxxxxx'
     if (!fields.government.trim()) return 'من فضلك ادخل المحافظة'
     if (fields.address.trim().length < 5) return 'من فضلك ادخل العنوان بالتفصيل'
     if (SITE_KEY && !turnstileToken) return 'من فضلك أكمل التحقق الشامل أولًا'
@@ -83,7 +91,7 @@ export default function ProductPage() {
       const order = await createOrder({
         customer: {
           name: fields.name.trim(),
-          phone: fields.phone.replace(/[\s-]/g, ''),
+          phone: normalizePhone(fields.phone),
           governorate: fields.government.trim(),
           address: fields.address.trim(),
         },
@@ -175,6 +183,7 @@ export default function ProductPage() {
               {created ? (
                 <div className="ticket-zone">
                   <Ticket order={created} whatsappNumber={config.whatsapp_number ?? ''} />
+                  <p className="ticket-save-hint">خد لقطة شاشة (Screenshot) للتذكرة واحتفظ بيها في معرض صور موبايلك عشان تراجعها وقت الاستلام.</p>
                   <button
                     type="button"
                     className="cta-btn secondary"
@@ -188,9 +197,7 @@ export default function ProductPage() {
               ) : (
                 <form id="orderForm" onSubmit={onSubmit} noValidate>
                   <section className="checkout-card" aria-labelledby="offers-title">
-                    <h2 id="offers-title" className="section-head">
-                      <FieldIcon>{ICON.swap}</FieldIcon> اختر العرض
-                    </h2>
+                    <h2 id="offers-title" className="section-head">اختر العرض</h2>
                     <div className="offers" role="radiogroup" aria-label="اختر العرض">
                       {offers.map((o) => {
                         const oShip = computeShipping(config, fields.government, o)
@@ -222,10 +229,7 @@ export default function ProductPage() {
                   </section>
 
                   <section className="checkout-card" aria-labelledby="checkout-title">
-                    <h2 id="checkout-title" className="section-head">
-                      <FieldIcon>{ICON.info}</FieldIcon>
-                      <span>يرجى ادخال معلوماتك لإكمال <b>الطلب</b></span>
-                    </h2>
+                    <h2 id="checkout-title" className="section-head">يرجى ادخال معلوماتك لإكمال <b>الطلب</b></h2>
 
                   <div className="field icon-field">
                     <label className="sr-only" htmlFor="name">الاسم بالكامل</label>
@@ -236,7 +240,7 @@ export default function ProductPage() {
                   <div className="field icon-field">
                     <label className="sr-only" htmlFor="phone">رقم الهاتف</label>
                     <span className="field-icon"><FieldIcon>{ICON.phone}</FieldIcon></span>
-                    <input id="phone" type="tel" inputMode="tel" autoComplete="shipping tel" placeholder="رقم الهاتف"
+                    <input id="phone" type="tel" inputMode="tel" autoComplete="shipping tel" placeholder="01xxxxxxxxx أو +20xxxxxxxxxx"
                       value={fields.phone} onChange={(e) => setField('phone', e.target.value)} />
                   </div>
                   <div className="field icon-field">
