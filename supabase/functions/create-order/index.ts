@@ -169,7 +169,7 @@ Deno.serve(async (req) => {
     if (!offer || price === null) {
       return json({ error: 'invalid_offer' }, 400, cors)
     }
-    const qty = Math.min(10, Math.max(1, Math.round(Number(offer.qty) || 1)))
+    const qty = 1
     const subtotal = price
     // Delivery fee: free-shipping offers win, then on-contact (null), then
     // the governorate's zone price, then the default fee. Server-owned.
