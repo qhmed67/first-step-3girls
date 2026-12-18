@@ -240,7 +240,7 @@ export default function ProductPage() {
                   <div className="field icon-field">
                     <label className="sr-only" htmlFor="phone">رقم الهاتف</label>
                     <span className="field-icon"><FieldIcon>{ICON.phone}</FieldIcon></span>
-                    <input id="phone" type="tel" inputMode="tel" autoComplete="shipping tel" placeholder="01xxxxxxxxx أو +20xxxxxxxxxx"
+                    <input id="phone" type="tel" inputMode="tel" autoComplete="shipping tel" placeholder="رقم الهاتف"
                       value={fields.phone} onChange={(e) => setField('phone', e.target.value)} />
                   </div>
                   <div className="field icon-field">
