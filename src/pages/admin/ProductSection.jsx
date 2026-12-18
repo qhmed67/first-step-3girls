@@ -50,19 +50,17 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
         </div>
         {open === 'brand' && (
           <div className="edit-panel">
-            <div className="field"><label htmlFor="f-brand">اسم البراند</label>
-              <input id="f-brand" dir="ltr" value={cfg.brand} onChange={bind('brand')} /></div>
             <div className="field"><label htmlFor="f-tagline">سطر البراند الصغير (يظهر في الهيدر)</label>
               <input id="f-tagline" value={cfg.tagline} onChange={bind('tagline')} /></div>
           </div>
         )}
       </div>
 
-      <div className="preview-hero">
+      <div className="mirror-hero-grid">
         {/* Photo */}
         <div className="mirror-block">
           <EditButton id="photos" />
-          <div className="photo-frame">
+          <div className="photo-frame mirror-photo-frame">
             {cfg.images?.[0]
               ? <img src={imageUrl(cfg.images[0])} alt="" />
               : <div className="preview-photo-empty">لا توجد صورة بعد — اضغط تعديل للرفع</div>}
@@ -150,11 +148,9 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
 
           <button type="button" className="cta-btn" style={{ marginTop: 14 }} disabled>اضغط هنا للشراء</button>
           <p className="cod-note">معاينة فقط — التعديل بأزرار «تعديل» بجانب كل جزء</p>
-        </div>
-      </div>
 
       {/* Checkout preview: offers editable, buying inputs preview-only */}
-      <div className="mirror-block narrow">
+      <div className="mirror-block">
         <EditButton id="offers" />
         <div className="checkout-card" style={{ boxShadow: 'none' }}>
           <h3 className="section-head">اختر العرض</h3>
@@ -215,6 +211,8 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
           </dl>
           <button type="button" className="cta-btn" disabled>اضغط هنا للشراء</button>
           <p className="cod-note">حقول الشراء للمعاينة فقط — لا تُعدَّل من هنا</p>
+        </div>
+      </div>
         </div>
       </div>
 

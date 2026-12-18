@@ -5,7 +5,6 @@ import { fetchConfig } from '../lib/api'
 import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
 import OrdersSection from './admin/OrdersSection'
 import ProductSection from './admin/ProductSection'
-import OffersSection from './admin/OffersSection'
 import DeliverySection from './admin/DeliverySection'
 
 /**
@@ -16,7 +15,6 @@ import DeliverySection from './admin/DeliverySection'
 const SECTIONS = [
   { id: 'orders', label: 'الطلبات' },
   { id: 'product', label: 'المنتج' },
-  { id: 'offers', label: 'العروض' },
   { id: 'delivery', label: 'الشحن والدفع' },
 ]
 const SECTION_IDS = SECTIONS.map((s) => s.id)
@@ -245,9 +243,6 @@ export default function AdminDashboard() {
       {section === 'product' && (
         <ProductSection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy}
           onUpload={uploadImage} onRemoveImage={removeImage} filePickers={filePickers} />
-      )}
-      {section === 'offers' && (
-        <OffersSection cfg={cfg} setCfg={setCfg} onSave={onSave} busy={busy} />
       )}
       {section === 'delivery' && (
         <DeliverySection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy} />
