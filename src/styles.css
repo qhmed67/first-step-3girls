@@ -138,6 +138,8 @@ button{font-family:inherit}
 .ticket-money dt{color:var(--kraft-700)}
 .ticket-money dd{font-weight:700}
 .ticket-total{border-top:1px dashed var(--kraft-400);margin-top:6px;padding-top:10px !important;font-size:17px;font-weight:800}
+.ticket-shipping-tbc{font-size:12px;line-height:1.7}
+.ticket-total-note{font-size:13px;font-weight:700}
 .ticket-pay-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ticket-pay-head h2{font-size:15px;font-weight:800}
 .ticket-pay-pill{border:1px dashed var(--kraft-400);border-radius:999px;padding:1px 12px;font-size:11px;color:var(--kraft-700)}
@@ -225,11 +227,27 @@ button{font-family:inherit}
 .admin-image figcaption button + button{border-inline-start:1px solid var(--border);color:var(--danger-text)}
 .admin-image-add{width:150px;min-height:172px;border:1.5px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:14px;cursor:pointer;padding:12px;color:rgb(var(--primary))}
 .admin-offer{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
+.gov-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.check-field .check-label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer}
+.check-field input[type='checkbox']{width:20px;height:20px;accent-color:rgb(var(--primary));flex-shrink:0}
 .admin-save{margin-top:24px}
 .admin-orders{display:flex;flex-direction:column}
 .admin-order{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #f0f0f0;flex-wrap:wrap}
 .admin-order-sub{display:block;color:var(--muted);font-size:13px}
 .admin-order select{min-height:44px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:'Almarai',sans-serif;font-weight:700;background:#fff}
+
+@media(max-width:560px){
+  .header-note{display:none}
+  .container{padding-inline:14px}
+  .checkout{padding:16px}
+  .ticket-zone{padding:16px 8px}
+  .ticket-paper{padding:22px 14px}
+  .sale-price{font-size:26px}
+  .admin-tab{padding-inline:9px;font-size:14px}
+  .admin-card{padding:16px}
+  .admin-order{align-items:flex-start}
+  .admin-order select{width:100%}
+}
 
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
