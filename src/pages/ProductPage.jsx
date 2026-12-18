@@ -3,9 +3,10 @@ import { Link } from 'react-router'
 import { fetchConfig, imageUrl, createOrder, rememberOrder, hasBackend } from '../lib/api'
 import Turnstile from '../components/Turnstile'
 import Ticket from '../components/Ticket'
+import { GOVERNORATES as GOVS } from '../lib/governorates'
+import { computeShipping } from '../lib/delivery'
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
-const GOVS = ['القاهرة','الجيزة','الإسكندرية','الدقهلية','البحر الأحمر','البحيرة','الفيوم','الغربية','الإسماعيلية','المنوفية','المنيا','القليوبية','الوادي الجديد','السويس','أسوان','أسيوط','بني سويف','بورسعيد','دمياط','الشرقية','جنوب سيناء','كفر الشيخ','مطروح','قنا','شمال سيناء','سوهاج','الأقصر']
 
 export default function ProductPage() {
   const [config, setConfig] = useState(null)
@@ -38,6 +39,7 @@ export default function ProductPage() {
   const images = useMemo(() => (config?.images ?? []).map(imageUrl).filter(Boolean), [config])
   const oldTotal = offer && config?.old_price ? config.old_price * (offer.qty || 1) : 0
   const discount = offer && oldTotal > offer.price ? Math.round((1 - offer.price / oldTotal) * 100) : 0
+  const shipping = config ? computeShipping(config, fields.government, offer) : 0
 
   function setField(key, value) {
     setFields((prev) => ({ ...prev, [key]: value }))
@@ -155,7 +157,7 @@ export default function ProductPage() {
             <div className="checkout" id="checkout">
               {created ? (
                 <div className="ticket-zone">
-                  <Ticket order={created} paymentAccounts={config.payment_accounts ?? []} whatsappNumber={config.whatsapp_number ?? ''} />
+                  <Ticket order={created} whatsappNumber={config.whatsapp_number ?? ''} />
                   <button
                     type="button"
                     className="cta-btn secondary"
@@ -223,11 +225,11 @@ export default function ProductPage() {
                     <div className="invoice-row"><dt>إجمالي المنتجات</dt><dd>{offer?.price} {config.currency}</dd></div>
                     <div className="invoice-row">
                       <dt>الشحن</dt>
-                      <dd>{offer?.shipping === 0 ? 'مجاني' : `${offer?.shipping} ${config.currency}`}</dd>
+                      <dd>{shipping === null ? 'يُحدد عند تأكيد الطلب' : shipping === 0 ? 'مجاني' : `${shipping} ${config.currency}`}</dd>
                     </div>
                     <div className="invoice-row total">
                       <dt>الإجمالي عند الاستلام</dt>
-                      <dd>{offer ? offer.price + offer.shipping : 0} {config.currency}</dd>
+                      <dd>{offer ? offer.price + (shipping ?? 0) : 0} {config.currency}{shipping === null ? ' + الشحن' : ''}</dd>
                     </div>
                   </dl>
 

@@ -67,7 +67,13 @@ export default function AdminDashboard() {
           .order('created_at', { ascending: false }).limit(100),
       ])
       if (!alive) return
-      setCfg({ ...config, payment_accounts: config.payment_accounts ?? [], whatsapp_number: config.whatsapp_number ?? '' })
+      setCfg({
+        ...config,
+        whatsapp_number: config.whatsapp_number ?? '',
+        delivery_mode: config.delivery_mode === 'on_contact' ? 'on_contact' : 'zones',
+        delivery_zones: config.delivery_zones ?? [],
+        default_shipping: config.default_shipping ?? 70,
+      })
       setOrders(orderData.data ?? [])
     })
     return () => { alive = false }
@@ -113,7 +119,8 @@ export default function AdminDashboard() {
     if (!cfg.offers?.length) return 'لازم عرض واحد على الأقل'
     for (const o of cfg.offers) {
       if (!o.label.trim()) return 'كل عرض لازم له اسم'
-      if (!(Number(o.price) >= 0) || !(Number(o.shipping) >= 0) || !(Number(o.qty) >= 1)) return 'بيانات عرض غير صحيحة'
+      if (!(Number(o.price) >= 0) || !(Number(o.qty) >= 1)) return 'بيانات عرض غير صحيحة'
+      if (o.free_shipping === undefined && o.shipping !== undefined && !(Number(o.shipping) >= 0)) return 'بيانات عرض غير صحيحة'
     }
     if (cfg.images.length > MAX_IMAGES) return `الحد الأقصى ${MAX_IMAGES} صور`
     return ''
@@ -132,18 +139,27 @@ export default function AdminDashboard() {
       product_name: cfg.product_name.trim(), bio: cfg.bio,
       price: Number(cfg.price), old_price: cfg.old_price === '' ? null : Number(cfg.old_price),
       currency: cfg.currency || 'ج.م', images: cfg.images,
-      offers: cfg.offers.map((o) => ({
-        id: o.id || crypto.randomUUID(), label: o.label.trim(), details: o.details ?? '',
-        qty: Number(o.qty) || 1, price: Number(o.price), shipping: Number(o.shipping),
-      })),
+      offers: cfg.offers.map((o) => {
+        const free = o.free_shipping === undefined ? Number(o.shipping) === 0 : !!o.free_shipping
+        return {
+          id: o.id || crypto.randomUUID(), label: o.label.trim(), details: o.details ?? '',
+          qty: Number(o.qty) || 1, price: Number(o.price),
+          free_shipping: free, shipping: free ? 0 : Number(o.shipping) || 0,
+        }
+      }),
+      delivery_mode: cfg.delivery_mode === 'on_contact' ? 'on_contact' : 'zones',
+      delivery_zones: (cfg.delivery_zones ?? [])
+        .filter((z) => (z.governorates ?? []).length > 0)
+        .map((z) => ({
+          label: z.label?.trim() ?? '', price: Math.max(0, Number(z.price) || 0),
+          governorates: z.governorates ?? [],
+        })),
+      default_shipping: Math.max(0, Number(cfg.default_shipping) || 0),
       contents_title: cfg.contents_title,
       contents: (cfg.contents ?? []).map((s) => String(s).trim()).filter(Boolean),
       facts_title: cfg.facts_title,
       facts: (cfg.facts ?? []).filter((f) => f.label.trim()).map((f) => ({ label: f.label.trim(), value: f.value })),
       footer_note: cfg.footer_note,
-      payment_accounts: (cfg.payment_accounts ?? [])
-        .filter((a) => a.label.trim() && a.number.trim())
-        .map((a) => ({ label: a.label.trim(), number: a.number.trim(), holder: a.holder?.trim() ?? '', url: a.url?.trim() ?? '' })),
       whatsapp_number: (cfg.whatsapp_number ?? '').replace(/\D/g, ''),
       updated_at: new Date().toISOString(),
     }

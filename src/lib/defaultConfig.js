@@ -14,8 +14,13 @@ export const DEFAULT_CONFIG = {
   currency: 'ج.م',
   images: ['/logo.webp'],
   offers: [
-    { id: 'base', label: 'العرض الأساسي', details: '', qty: 1, price: 0, shipping: 0 },
+    { id: 'base', label: 'العرض الأساسي', details: '', qty: 1, price: 0, free_shipping: false },
   ],
+  delivery_mode: 'zones',
+  delivery_zones: [
+    { label: 'القاهرة والجيزة', price: 70, governorates: ['القاهرة', 'الجيزة'] },
+  ],
+  default_shipping: 70,
   contents_title: 'محتويات المنتج',
   contents: [],
   facts_title: 'الشحن والدفع',

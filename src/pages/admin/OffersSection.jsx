@@ -18,8 +18,12 @@ export default function OffersSection({ cfg, setCfg, onSave, busy }) {
               <input type="number" min="1" value={o.qty} onChange={(e) => setOffer(i, 'qty', e.target.value)} /></div>
             <div className="field"><label>السعر</label>
               <input type="number" min="0" value={o.price} onChange={(e) => setOffer(i, 'price', e.target.value)} /></div>
-            <div className="field"><label>الشحن (0 = مجاني)</label>
-              <input type="number" min="0" value={o.shipping} onChange={(e) => setOffer(i, 'shipping', e.target.value)} /></div>
+            <div className="field check-field"><label>الشحن</label>
+              <label className="check-label">
+                <input type="checkbox" checked={!!o.free_shipping || (o.free_shipping === undefined && Number(o.shipping) === 0)}
+                  onChange={(e) => setOffer(i, 'free_shipping', e.target.checked)} />
+                شحن مجاني لهذا العرض
+              </label></div>
           </div>
           {cfg.offers.length > 1 && (
             <button type="button" className="mini-btn"
