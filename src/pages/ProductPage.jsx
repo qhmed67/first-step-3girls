@@ -8,6 +8,24 @@ import { computeShipping } from '../lib/delivery'
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
+function FieldIcon({ children }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  )
+}
+
+const ICON = {
+  user: (<><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>),
+  phone: (<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />),
+  pin: (<><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></>),
+  home: (<><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></>),
+  chevron: (<path d="m6 9 6 6 6-6" />),
+  swap: (<><path d="M17 2l4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></>),
+  info: (<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></>),
+}
+
 export default function ProductPage() {
   const [config, setConfig] = useState(null)
   const [photo, setPhoto] = useState(0)
@@ -151,10 +169,9 @@ export default function ProductPage() {
               {discount > 0 && <span className="discount-pill">وفّر {discount}%</span>}
             </div>
 
-            <a href="#checkout" className="cta-btn">اطلب العرض</a>
-            <p className="assurance">الدفع عند الاستلام · التوصيل خلال ٣ إلى ٥ أيام</p>
+            <a href="#checkout" className="cta-btn">اضغط هنا للشراء</a>
 
-            <div className="checkout" id="checkout">
+            <div className="checkout-stack" id="checkout">
               {created ? (
                 <div className="ticket-zone">
                   <Ticket order={created} whatsappNumber={config.whatsapp_number ?? ''} />
@@ -170,50 +187,71 @@ export default function ProductPage() {
                 </div>
               ) : (
                 <form id="orderForm" onSubmit={onSubmit} noValidate>
-                  <h2 className="checkout-title">بيانات الطلب</h2>
-
-                  <fieldset className="offers-field">
-                    <legend>اختر العرض</legend>
+                  <section className="checkout-card" aria-labelledby="offers-title">
+                    <h2 id="offers-title" className="section-head">
+                      <FieldIcon>{ICON.swap}</FieldIcon> اختر العرض
+                    </h2>
                     <div className="offers" role="radiogroup" aria-label="اختر العرض">
-                      {offers.map((o) => (
-                        <button
-                          key={o.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={o.id === offer?.id}
-                          className={o.id === offer?.id ? 'offer selected' : 'offer'}
-                          onClick={() => setOfferId(o.id)}
-                        >
-                          <span className="offer-radio" aria-hidden="true" />
-                          <span className="offer-text">
-                            <strong>{o.label}</strong>
-                            {o.details && <small>{o.details}</small>}
-                          </span>
-                          <span className="offer-price">{o.price} {config.currency}</span>
-                        </button>
-                      ))}
+                      {offers.map((o) => {
+                        const oShip = computeShipping(config, fields.government, o)
+                        return (
+                          <button
+                            key={o.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={o.id === offer?.id}
+                            className={o.id === offer?.id ? 'offer-card selected' : 'offer-card'}
+                            onClick={() => setOfferId(o.id)}
+                          >
+                            <span className="offer-radio" aria-hidden="true" />
+                            <span className="offer-main">
+                              <strong>
+                                {o.label}{' '}
+                                <span className="offer-inline-price">
+                                  ب {o.price} {config.currency}
+                                  {oShip === null ? '' : oShip === 0 ? ' + شحن مجاني' : ' + مصاريف الشحن'}
+                                </span>
+                              </strong>
+                              {o.details && <small>{o.details}</small>}
+                              {o.badge && <span className="offer-badge">{o.badge}</span>}
+                            </span>
+                          </button>
+                        )
+                      })}
                     </div>
-                  </fieldset>
+                  </section>
 
-                  <div className="field">
-                    <label htmlFor="name">الاسم بالكامل</label>
-                    <input id="name" autoComplete="shipping name" placeholder="اسمك كما سيظهر على الطلب"
+                  <section className="checkout-card" aria-labelledby="checkout-title">
+                    <h2 id="checkout-title" className="section-head">
+                      <FieldIcon>{ICON.info}</FieldIcon>
+                      <span>يرجى ادخال معلوماتك لإكمال <b>الطلب</b></span>
+                    </h2>
+
+                  <div className="field icon-field">
+                    <label className="sr-only" htmlFor="name">الاسم بالكامل</label>
+                    <span className="field-icon"><FieldIcon>{ICON.user}</FieldIcon></span>
+                    <input id="name" autoComplete="shipping name" placeholder="اسمك بالكامل"
                       value={fields.name} onChange={(e) => setField('name', e.target.value)} />
                   </div>
-                  <div className="field">
-                    <label htmlFor="phone">رقم الهاتف</label>
-                    <input id="phone" type="tel" inputMode="tel" autoComplete="shipping tel" placeholder="01xxxxxxxxx"
+                  <div className="field icon-field">
+                    <label className="sr-only" htmlFor="phone">رقم الهاتف</label>
+                    <span className="field-icon"><FieldIcon>{ICON.phone}</FieldIcon></span>
+                    <input id="phone" type="tel" inputMode="tel" autoComplete="shipping tel" placeholder="رقم الهاتف"
                       value={fields.phone} onChange={(e) => setField('phone', e.target.value)} />
                   </div>
-                  <div className="field">
-                    <label htmlFor="government">المحافظة</label>
-                    <input id="government" autoComplete="shipping address-level1" list="govs" placeholder="مثال: القاهرة"
+                  <div className="field icon-field">
+                    <label className="sr-only" htmlFor="government">المحافظة</label>
+                    <span className="field-icon"><FieldIcon>{ICON.pin}</FieldIcon></span>
+                    <input id="government" autoComplete="shipping address-level1" list="govs" placeholder="المحافظة"
                       value={fields.government} onChange={(e) => setField('government', e.target.value)} />
+                    <span className="field-icon-end"><FieldIcon>{ICON.chevron}</FieldIcon></span>
                     <datalist id="govs">{GOVS.map((g) => <option key={g} value={g} />)}</datalist>
                   </div>
-                  <div className="field">
-                    <label htmlFor="address">العنوان بالتفصيل</label>
-                    <input id="address" autoComplete="shipping street-address" placeholder="الشارع ورقم المبنى وعلامة مميزة"
+                  <div className="field icon-field">
+                    <label className="sr-only" htmlFor="address">العنوان بالتفصيل</label>
+                    <span className="field-icon"><FieldIcon>{ICON.home}</FieldIcon></span>
+                    <textarea id="address" rows="3" autoComplete="shipping street-address"
+                      placeholder="برجاء كتابة العنوان بالتفصيل (المحافظة - المركز - العنوان مع علامة مميزة)"
                       value={fields.address} onChange={(e) => setField('address', e.target.value)} />
                   </div>
 
@@ -224,20 +262,21 @@ export default function ProductPage() {
                   <dl className="invoice">
                     <div className="invoice-row"><dt>إجمالي المنتجات</dt><dd>{offer?.price} {config.currency}</dd></div>
                     <div className="invoice-row">
-                      <dt>الشحن</dt>
+                      <dt>تكلفة الشحن</dt>
                       <dd>{shipping === null ? 'يُحدد عند تأكيد الطلب' : shipping === 0 ? 'مجاني' : `${shipping} ${config.currency}`}</dd>
                     </div>
                     <div className="invoice-row total">
-                      <dt>الإجمالي عند الاستلام</dt>
+                      <dt>الإجمالي</dt>
                       <dd>{offer ? offer.price + (shipping ?? 0) : 0} {config.currency}{shipping === null ? ' + الشحن' : ''}</dd>
                     </div>
                   </dl>
 
                   <button type="submit" className="cta-btn" disabled={submitting || cooldown > 0}>
-                    {submitting ? 'جاري إرسال الطلب…' : cooldown > 0 ? `انتظر ${cooldown} ثانية` : 'تأكيد الطلب'}
+                    {submitting ? 'جاري إرسال الطلب…' : cooldown > 0 ? `انتظر ${cooldown} ثانية` : 'اضغط هنا للشراء'}
                   </button>
                   <p className="cod-note">هنتصل بك لتأكيد الطلب قبل الشحن. الدفع نقدًا عند الاستلام.</p>
                   <p className="cod-note">يمكن إرسال طلب واحد كل ٣٠ ثانية.</p>
+                  </section>
                 </form>
               )}
             </div>
@@ -281,7 +320,7 @@ export default function ProductPage() {
           <b>{offer?.price} {config.currency}</b>
           {discount > 0 && <del>{oldTotal} {config.currency}</del>}
         </div>
-        <a href="#checkout" className="cta-btn sticky-cta">اطلب العرض</a>
+        <a href="#checkout" className="cta-btn sticky-cta">اضغط هنا للشراء</a>
       </div>
     </>
   )
