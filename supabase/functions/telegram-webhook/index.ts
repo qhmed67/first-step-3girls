@@ -311,7 +311,7 @@ Deno.serve(async (req) => {
   if (text.startsWith('/start')) {
     const staff = await isStaff(id)
     if (staff.allowed) {
-      await reply(chatId, 'أنت مسجل بالفعل كأدمن. الأوامر: /orders · /product · /end')
+      await reply(chatId, 'أنت مسجل بالفعل كأدمن')
     } else {
       await reply(chatId, passwordPrompt())
     }
