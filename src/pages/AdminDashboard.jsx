@@ -217,7 +217,7 @@ export default function AdminDashboard() {
   return (
     <main className="container admin">
       <div className="admin-head">
-        <img src="/logo.webp" alt="Monly" className="brand-logo-img" />
+        <a href="/" aria-label="Monly"><img src="/logo.webp" alt="Monly" className="brand-logo-img" /></a>
         <h1 className="page-title">لوحة الإدارة</h1>
         <span className="page-sub" dir="ltr">{userEmail}</span>
         <button type="button" className="cta-btn secondary admin-logout" onClick={logout}>خروج</button>
