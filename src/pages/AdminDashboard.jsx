@@ -26,6 +26,8 @@ function sectionFromPath(pathname) {
   return SECTION_IDS.includes(segment) ? segment : 'orders'
 }
 
+const ORDER_SELECT = 'id, code, status, customer_name, phone, governorate, address, product_name_snapshot, offer_label, qty, subtotal, shipping, total, currency, created_at'
+
 function extOf(file) {
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
   return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'].includes(ext) ? ext : 'jpg'
@@ -45,6 +47,14 @@ export default function AdminDashboard() {
   const removedPaths = useRef(new Set())
   const filePickers = useRef({})
 
+  async function loadOrders() {
+    const supabase = getSupabase()
+    if (!supabase) return
+    const { data } = await supabase.from('orders').select(ORDER_SELECT)
+      .order('created_at', { ascending: false }).limit(100)
+    if (data) setOrders(data)
+  }
+
   useEffect(() => {
     const supabase = getSupabase()
     if (!supabase) return undefined
@@ -61,11 +71,7 @@ export default function AdminDashboard() {
       if (!alive) return
       setUserEmail(user.email ?? '')
       setReady(true)
-      const [config, orderData] = await Promise.all([
-        fetchConfig(),
-        supabase.from('orders').select('id, code, status, customer_name, phone, governorate, address, product_name_snapshot, offer_label, qty, subtotal, shipping, total, currency, created_at')
-          .order('created_at', { ascending: false }).limit(100),
-      ])
+      const [config] = await Promise.all([fetchConfig(), loadOrders()])
       if (!alive) return
       setCfg({
         ...config,
@@ -74,10 +80,18 @@ export default function AdminDashboard() {
         delivery_zones: config.delivery_zones ?? [],
         default_shipping: config.default_shipping ?? 70,
       })
-      setOrders(orderData.data ?? [])
     })
     return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate])
+
+  // Reference store polls every 20 seconds so new orders appear without reload.
+  useEffect(() => {
+    if (!ready) return undefined
+    const timer = setInterval(() => { loadOrders() }, 20_000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
 
   const bind = (key) => (e) => setCfg((c) => ({ ...c, [key]: e.target.value }))
 
@@ -142,7 +156,7 @@ export default function AdminDashboard() {
       offers: cfg.offers.map((o) => {
         const free = o.free_shipping === undefined ? Number(o.shipping) === 0 : !!o.free_shipping
         return {
-          id: o.id || crypto.randomUUID(), label: o.label.trim(), details: o.details ?? '',
+          id: o.id || crypto.randomUUID(), label: o.label.trim(), details: o.details ?? '', badge: o.badge?.trim() ?? '',
           qty: Number(o.qty) || 1, price: Number(o.price),
           free_shipping: free, shipping: free ? 0 : Number(o.shipping) || 0,
         }
@@ -182,15 +196,16 @@ export default function AdminDashboard() {
     setBusy(false)
   }
 
-  async function changeStatus(order, next) {
+  async function changeStatus(order, next, note) {
     const supabase = getSupabase()
     const { error } = await supabase.from('orders').update({ status: next }).eq('code', order.code)
-    if (error) { setErr('فشل تغيير الحالة'); return }
+    if (error) { setErr('فشل تغيير الحالة'); return false }
     await supabase.from('order_events').insert({
       order_id: order.id, actor: userEmail || 'admin',
-      from_status: order.status, to_status: next, note: null,
+      from_status: order.status, to_status: next, note: note?.trim() ? note.trim() : null,
     })
     setOrders((list) => list.map((o) => (o.code === order.code ? { ...o, status: next } : o)))
+    return true
   }
 
   async function logout() {
@@ -223,7 +238,10 @@ export default function AdminDashboard() {
       {err && <p className="form-error" role="alert">{err}</p>}
       {msg && <p className="ok-box">{msg}</p>}
 
-      {section === 'orders' && <OrdersSection orders={orders} onStatusChange={changeStatus} />}
+      {section === 'orders' && (
+        <OrdersSection orders={orders} onStatusChange={changeStatus} onRefresh={loadOrders}
+          whatsappNumber={cfg.whatsapp_number ?? ''} />
+      )}
       {section === 'product' && (
         <ProductSection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy}
           onUpload={uploadImage} onRemoveImage={removeImage} filePickers={filePickers} />

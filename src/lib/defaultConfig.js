@@ -5,7 +5,7 @@
 export const DEFAULT_CONFIG = {
   id: 1,
   brand: 'Monly',
-  tagline: 'الدفع عند الاستلام · توصيل لجميع المحافظات',
+  tagline: 'نحن معك دائما',
   kicker: '',
   product_name: 'اسم المنتج',
   bio: 'وصف قصير للمنتج — يكتبه الأدمن من لوحة التحكم.',
@@ -28,7 +28,7 @@ export const DEFAULT_CONFIG = {
     { label: 'الدفع', value: 'عند الاستلام' },
     { label: 'التوصيل', value: 'خلال ٣ إلى ٥ أيام' },
   ],
-  footer_note: 'الدفع عند الاستلام',
+  footer_note: 'نحن معك دائما',
   payment_accounts: [],
   whatsapp_number: '',
 }
