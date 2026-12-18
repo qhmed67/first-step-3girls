@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { fetchMyOrders, hasBackend } from '../lib/api'
+import { fetchMyOrders, fetchConfig, hasBackend } from '../lib/api'
 import Ticket from '../components/Ticket'
 
 export default function MyOrders() {
   const [orders, setOrders] = useState(null)
+  const [config, setConfig] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -12,13 +13,14 @@ export default function MyOrders() {
     fetchMyOrders()
       .then(setOrders)
       .catch(() => setError('load'))
+    fetchConfig().then(setConfig).catch(() => {})
   }, [])
 
   return (
     <>
       <header className="header">
         <div className="header-inner">
-          <Link className="brand-name" dir="ltr" to="/">Monly</Link>
+          <Link to="/" aria-label="Monly"><img src="/logo.webp" alt="Monly" className="brand-logo-img" /></Link>
           <span className="header-note">طلباتي من هذا الجهاز</span>
         </div>
       </header>
@@ -37,8 +39,14 @@ export default function MyOrders() {
           </div>
         )}
 
-        <div className="ticket-list">
-          {(orders ?? []).map((order) => <Ticket key={order.code} order={order} />)}
+        <div className="ticket-zone">
+          <div className="ticket-list">
+            {(orders ?? []).map((order) => (
+              <Ticket key={order.code} order={order}
+                paymentAccounts={config?.payment_accounts ?? []}
+                whatsappNumber={config?.whatsapp_number ?? ''} />
+            ))}
+          </div>
         </div>
       </main>
     </>
