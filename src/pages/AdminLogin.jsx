@@ -55,7 +55,7 @@ export default function AdminLogin() {
 
   return (
     <main className="container narrow">
-      <span className="brand-name" dir="ltr">Monly</span>
+      <img src="/logo.webp" alt="Monly" className="brand-logo-img" />
       <h1 className="page-title">دخول الإدارة</h1>
       <p className="page-sub">لوحة تعديل المنتج وإدارة الطلبات.</p>
       {!hasBackend() && <p className="form-error">لوحة الإدارة غير مفعلة حاليًا.</p>}
