@@ -60,9 +60,9 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
         {/* Photo */}
         <div className="mirror-block">
           <EditButton id="photos" />
-          <div className="photo-frame mirror-photo-frame">
+          <div className="photo-frame">
             {cfg.images?.[0]
-              ? <img src={imageUrl(cfg.images[0])} alt="" />
+              ? <img src={imageUrl(cfg.images[0])} alt={cfg.product_name || ''} />
               : <div className="preview-photo-empty">لا توجد صورة بعد — اضغط تعديل للرفع</div>}
             {discount > 0 && <span className="photo-badge">خصم {discount}%</span>}
           </div>
