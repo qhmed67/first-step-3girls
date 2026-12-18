@@ -1,8 +1,19 @@
+import { useState } from 'react'
 import { GOVERNORATES } from '../../lib/governorates'
 
 export default function DeliverySection({ cfg, bind, setCfg, onSave, busy }) {
   const zones = cfg.delivery_zones ?? []
   const mode = cfg.delivery_mode === 'on_contact' ? 'on_contact' : 'zones'
+  // Zones fold by default (first one open) so many groups never flood the screen.
+  const [openZones, setOpenZones] = useState(() => new Set(zones.length ? [0] : []))
+  function toggleZone(i) {
+    setOpenZones((cur) => {
+      const next = new Set(cur)
+      if (next.has(i)) next.delete(i)
+      else next.add(i)
+      return next
+    })
+  }
 
   function setZone(i, key, value) {
     setCfg((c) => ({
@@ -43,27 +54,42 @@ export default function DeliverySection({ cfg, bind, setCfg, onSave, busy }) {
       {mode === 'zones' && (
         <>
           <h2>مجموعات المحافظات</h2>
-          {zones.map((z, i) => (
-            <div className="admin-offer" key={i}>
-              <div className="field-row">
-                <div className="field"><label>اسم المجموعة</label>
-                  <input value={z.label ?? ''} onChange={(e) => setZone(i, 'label', e.target.value)} /></div>
-                <div className="field"><label>سعر الشحن</label>
-                  <input type="number" min="0" value={z.price ?? 0} onChange={(e) => setZone(i, 'price', e.target.value)} /></div>
+          {zones.map((z, i) => {
+            const isOpen = openZones.has(i)
+            const govs = z.governorates ?? []
+            return (
+              <div className="admin-offer" key={i}>
+                <button type="button" className="zone-head" aria-expanded={isOpen} onClick={() => toggleZone(i)}>
+                  <span className="zone-head-text">
+                    <b>{z.label || 'مجموعة جديدة'}</b>
+                    <small>{z.price ?? 0} {cfg.currency || 'ج.م'} · {govs.length} محافظة{govs.length ? ` — ${govs.join('، ')}` : ''}</small>
+                  </span>
+                  <span aria-hidden="true">{isOpen ? '▲' : '▼'}</span>
+                </button>
+                {isOpen && (
+                  <>
+                    <div className="field-row">
+                      <div className="field"><label>اسم المجموعة</label>
+                        <input value={z.label ?? ''} onChange={(e) => setZone(i, 'label', e.target.value)} /></div>
+                      <div className="field"><label>سعر الشحن</label>
+                        <input type="number" min="0" value={z.price ?? 0} onChange={(e) => setZone(i, 'price', e.target.value)} /></div>
+                    </div>
+                    <div className="gov-chips" role="group" aria-label="محافظات المجموعة">
+                      {GOVERNORATES.map((g) => (
+                        <button key={g} type="button"
+                          className={govs.includes(g) ? 'admin-chip active' : 'admin-chip'}
+                          onClick={() => toggleGov(i, g)}>{g}</button>
+                      ))}
+                    </div>
+                    <button type="button" className="mini-btn"
+                      onClick={() => setCfg((c) => ({ ...c, delivery_zones: c.delivery_zones.filter((_, j) => j !== i) }))}>
+                      حذف المجموعة
+                    </button>
+                  </>
+                )}
               </div>
-              <div className="gov-chips" role="group" aria-label="محافظات المجموعة">
-                {GOVERNORATES.map((g) => (
-                  <button key={g} type="button"
-                    className={(z.governorates ?? []).includes(g) ? 'admin-chip active' : 'admin-chip'}
-                    onClick={() => toggleGov(i, g)}>{g}</button>
-                ))}
-              </div>
-              <button type="button" className="mini-btn"
-                onClick={() => setCfg((c) => ({ ...c, delivery_zones: c.delivery_zones.filter((_, j) => j !== i) }))}>
-                حذف المجموعة
-              </button>
-            </div>
-          ))}
+            )
+          })}
           <button type="button" className="cta-btn secondary"
             onClick={() => setCfg((c) => ({ ...c, delivery_zones: [...(c.delivery_zones ?? []), { label: '', price: 0, governorates: [] }] }))}>
             + مجموعة جديدة

@@ -26,6 +26,65 @@ const ICON = {
   info: (<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></>),
 }
 
+/**
+ * Combobox instead of a datalist: a native list stops opening once the value
+ * exactly matches an option, which left the user deleting text by keyboard.
+ * Here focus or click always reopens the list, typing filters it, and
+ * selecting keeps the field editable.
+ */
+function GovernorateField({ value, onChange, icon, chevron }) {
+  const [openList, setOpenList] = useState(false)
+  const [query, setQuery] = useState(null)
+  const boxRef = useRef(null)
+  const term = (query ?? value ?? '').trim()
+  const options = term ? GOVS.filter((g) => g.includes(term)) : GOVS
+  const showAll = query !== null && options.length === 0
+
+  useEffect(() => {
+    if (!openList) return undefined
+    const onDown = (e) => { if (!boxRef.current?.contains(e.target)) { setOpenList(false); setQuery(null) } }
+    const onKey = (e) => { if (e.key === 'Escape') { setOpenList(false); setQuery(null) } }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [openList])
+
+  function pick(g) {
+    onChange(g)
+    setQuery(null)
+    setOpenList(false)
+  }
+
+  return (
+    <div className="field icon-field gov-field" ref={boxRef}>
+      <label className="sr-only" htmlFor="government">المحافظة</label>
+      <span className="field-icon">{icon}</span>
+      <input id="government" autoComplete="off" placeholder="المحافظة" role="combobox"
+        aria-expanded={openList} aria-controls="gov-list" aria-autocomplete="list"
+        value={value}
+        onFocus={() => setOpenList(true)}
+        onClick={() => setOpenList(true)}
+        onChange={(e) => { onChange(e.target.value); setQuery(e.target.value); setOpenList(true) }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && openList && options.length === 1) { e.preventDefault(); pick(options[0]) }
+          if (e.key === 'ArrowDown') setOpenList(true)
+        }} />
+      <button type="button" className="field-icon-end gov-toggle" tabIndex={-1}
+        aria-label="عرض المحافظات" onClick={() => setOpenList((v) => !v)}>{chevron}</button>
+      {openList && (
+        <ul className="gov-list" id="gov-list" role="listbox" aria-label="المحافظات">
+          {(showAll ? GOVS : options).map((g) => (
+            <li key={g} role="option" aria-selected={g === value}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(g)}>{g}</button>
+            </li>
+          ))}
+          {options.length === 0 && !showAll && <li className="gov-empty">لا توجد محافظة مطابقة</li>}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** Accepts 01xxxxxxxxx or +20xxxxxxxxxx; always stores the local 01 form. */
 function normalizePhone(raw) {
   const v = String(raw || '').replace(/[\s-]/g, '')
@@ -136,7 +195,7 @@ export default function ProductPage() {
     <>
       <header className="header">
         <div className="header-inner">
-          <img src="/logo.webp" alt={config.brand} className="brand-logo-img" />
+          <a href="/" aria-label={config.brand}><img src="/logo.webp" alt={config.brand} className="brand-logo-img" /></a>
           <span className="header-note">{config.tagline}</span>
           <Link className="header-link" to="/my-orders">طلباتي</Link>
         </div>
@@ -243,14 +302,12 @@ export default function ProductPage() {
                     <input id="phone" type="tel" inputMode="tel" autoComplete="shipping tel" placeholder="رقم الهاتف"
                       value={fields.phone} onChange={(e) => setField('phone', e.target.value)} />
                   </div>
-                  <div className="field icon-field">
-                    <label className="sr-only" htmlFor="government">المحافظة</label>
-                    <span className="field-icon"><FieldIcon>{ICON.pin}</FieldIcon></span>
-                    <input id="government" autoComplete="shipping address-level1" list="govs" placeholder="المحافظة"
-                      value={fields.government} onChange={(e) => setField('government', e.target.value)} />
-                    <span className="field-icon-end"><FieldIcon>{ICON.chevron}</FieldIcon></span>
-                    <datalist id="govs">{GOVS.map((g) => <option key={g} value={g} />)}</datalist>
-                  </div>
+                  <GovernorateField
+                    value={fields.government}
+                    onChange={(v) => setField('government', v)}
+                    icon={<FieldIcon>{ICON.pin}</FieldIcon>}
+                    chevron={<FieldIcon>{ICON.chevron}</FieldIcon>}
+                  />
                   <div className="field icon-field">
                     <label className="sr-only" htmlFor="address">العنوان بالتفصيل</label>
                     <span className="field-icon"><FieldIcon>{ICON.home}</FieldIcon></span>
@@ -313,7 +370,7 @@ export default function ProductPage() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <img src="/logo.webp" alt={config.brand} className="brand-logo-img" />
+          <a href="/" aria-label={config.brand}><img src="/logo.webp" alt={config.brand} className="brand-logo-img" /></a>
           <p>{config.footer_note}</p>
         </div>
       </footer>

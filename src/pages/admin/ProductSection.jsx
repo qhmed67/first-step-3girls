@@ -11,7 +11,9 @@ import { computeShipping } from '../../lib/delivery'
  */
 export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUpload, onRemoveImage, filePickers }) {
   const [open, setOpen] = useState(null)
+  const [photo, setPhoto] = useState(0)
   const toggle = (id) => setOpen((cur) => (cur === id ? null : id))
+  const activePhoto = Math.min(photo, Math.max(0, (cfg.images?.length ?? 1) - 1))
   const offers = cfg.offers ?? []
   const previewOffer = offers[0]
   const previewShipping = previewOffer ? computeShipping(cfg, '', previewOffer) : 0
@@ -61,17 +63,20 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
         <div className="mirror-block">
           <EditButton id="photos" />
           <div className="photo-frame">
-            {cfg.images?.[0]
-              ? <img src={imageUrl(cfg.images[0])} alt={cfg.product_name || ''} />
+            {cfg.images?.[activePhoto]
+              ? <img src={imageUrl(cfg.images[activePhoto])} alt={cfg.product_name || ''} />
               : <div className="preview-photo-empty">لا توجد صورة بعد — اضغط تعديل للرفع</div>}
             {discount > 0 && <span className="photo-badge">خصم {discount}%</span>}
           </div>
           {cfg.images?.length > 1 && (
             <div className="thumbs">
               {cfg.images.map((p, i) => (
-                <span key={`${p}-${i}`} className={i === 0 ? 'thumb active' : 'thumb'}>
+                <button key={`${p}-${i}`} type="button"
+                  className={i === activePhoto ? 'thumb active' : 'thumb'}
+                  aria-label={`عرض الصورة ${i + 1}`} aria-pressed={i === activePhoto}
+                  onClick={() => setPhoto(i)}>
                   <img src={imageUrl(p)} alt="" />
-                </span>
+                </button>
               ))}
             </div>
           )}
