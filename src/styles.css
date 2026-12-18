@@ -310,6 +310,18 @@ button{font-family:inherit}
 .export-btn{min-height:40px;border:1px solid var(--border);background:#fff;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;border-radius:6px}
 .export-btn:disabled{opacity:.4}
 
+/* Folded ticket (admin) + My Orders accordion */
+.ticket-fold-head{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:800;font-family:'Cairo',sans-serif;color:var(--ink);cursor:pointer}
+.ticket-save-hint{text-align:center;font-size:13px;color:var(--kraft-700);line-height:1.8;margin-top:12px}
+.myorders-list{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.myorder-card{display:block;width:100%;text-align:right;background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px;cursor:pointer;color:var(--ink);font-family:'Almarai',sans-serif;transition:border-color var(--dur) ease,background-color var(--dur) ease}
+.myorder-card:hover{border-color:#c4c4c4}
+.myorder-item .myorder-card[aria-expanded='true']{border-color:rgb(var(--primary));background:rgba(var(--primary),.06);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.myorder-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.myorder-card-product{display:block;margin-top:6px;font-weight:700;font-size:15px}
+.myorder-card-meta{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.myorder-ticket{border-radius:0 0 14px 14px;border:1px solid var(--border);border-top:0}
+
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none !important;animation:none !important}
