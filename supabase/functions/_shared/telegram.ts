@@ -18,21 +18,9 @@ export type NotifyOrder = {
 
 type Button = { text: string; callback_data?: string; url?: string }
 
-export function keyboardFor(code: string, status: string): { inline_keyboard: Button[][] } | undefined {
-  const button = (action: string, text: string): Button => ({
-    text,
-    callback_data: `o:${code}:${action}`,
-  })
-  switch (status) {
-    case 'new':
-      return { inline_keyboard: [[button('confirm', 'تأكيد الطلب'), button('cancel', 'إلغاء')]] }
-    case 'confirmed':
-      return { inline_keyboard: [[button('ship', 'تم الشحن'), button('cancel', 'إلغاء')]] }
-    case 'shipped':
-      return { inline_keyboard: [[button('deliver', 'تم التسليم')]] }
-    default:
-      return undefined
-  }
+/** Staff act on orders from the dashboard; the bot only reports status. */
+export function keyboardFor(code: string): { inline_keyboard: Button[][] } {
+  return { inline_keyboard: [[{ text: 'حالة الطلب', callback_data: `s:${code}` }]] }
 }
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -155,18 +143,17 @@ export async function notifyNewOrder(
   ].filter((line) => line !== '')
 
   const text = lines.join('\n')
+  // Same wording as the dashboard's status WhatsApp action, so staff and
+  // customer read one message whichever side sends it.
+  const statusMessage =
+    `مرحباً ${order.name}، تحديث طلبك ${order.code} (${order.productName}) بمبلغ ${order.total} ${order.currency}: ` +
+    'تم استلام الطلب، وهنأكده معاك في أقرب وقت. لو فيه استفسار كلمنا.'
   const rows: Button[][] = [[
-    {
-      text: 'تواصل مع العميل',
-      url: `https://wa.me/${whatsappNumber(order.phone)}?text=${encodeURIComponent(
-        `مرحباً ${order.name}، بخصوص طلبك ${order.code} — نأكد الطلب والعنوان.`,
-      )}`,
-    },
+    { text: 'تواصل مع العميل', url: `https://wa.me/${whatsappNumber(order.phone)}?text=${encodeURIComponent(statusMessage)}` },
   ]]
   const adminUrl = adminPageUrl()
   if (adminUrl) rows.push([{ text: 'لوحة الإدارة', url: adminUrl }])
-  const kb = keyboardFor(order.code, 'new')
-  if (kb) rows.push(...kb.inline_keyboard)
+  rows.push(...keyboardFor(order.code).inline_keyboard)
 
   const results = await Promise.all(
     uniqueChats.map(async (chatId) => {
