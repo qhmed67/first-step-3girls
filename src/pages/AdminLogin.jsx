@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSupabase, hasBackend } from '../lib/supabase'
-import Turnstile from '../components/Turnstile'
-
-const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
 /**
- * Admin gate. Google is the primary path; the password form stays as a
- * fallback until the owner retires it. Both paths end in the same check:
- * the email must be verified and allowlisted (admins row or admin_emails).
+ * Admin gate, Google only. After OAuth the app requires a verified email
+ * that is allowlisted in admin_emails (or a matching admins row).
  */
 async function adminCheck(supabase, user) {
   if (!user) return 'no_user'
@@ -36,12 +32,7 @@ export default function AdminLogin() {
   const navigate = useNavigate()
   const [checking, setChecking] = useState(true)
   const [notice, setNotice] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [token, setToken] = useState(null)
-  const [resetKey, setResetKey] = useState(0)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -73,33 +64,6 @@ export default function AdminLogin() {
     if (oauthError) setError('تعذر فتح تسجيل الدخول بجوجل')
   }
 
-  async function onSubmit(event) {
-    event.preventDefault()
-    setError('')
-    if (SITE_KEY && !token) { setError('أكمل التحقق الشامل أولًا'); return }
-    const supabase = getSupabase()
-    if (!supabase) { setError('لوحة الإدارة غير مفعلة حاليًا'); return }
-    setBusy(true)
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-      options: token ? { captchaToken: token } : undefined,
-    })
-    setToken(null)
-    setResetKey((k) => k + 1)
-    if (signInError || !data.user) {
-      setBusy(false)
-      // One generic message: never reveal whether the email exists (A07).
-      setError('بيانات الدخول غير صحيحة')
-      return
-    }
-    const result = await adminCheck(supabase, data.user)
-    setBusy(false)
-    if (result === 'unverified') { setError('الإيميل مش متفعل. فعّله الأول.'); await supabase.auth.signOut(); return }
-    if (result !== 'ok') { setError('بيانات الدخول غير صحيحة'); await supabase.auth.signOut(); return }
-    navigate('/admin', { replace: true })
-  }
-
   return (
     <main className="container narrow">
       <a href="/" aria-label="Monly"><img src="/logo.webp" alt="Monly" className="brand-logo-img" /></a>
@@ -113,26 +77,6 @@ export default function AdminLogin() {
             <GoogleIcon /> الدخول بحساب جوجل
           </button>
           <p className="cod-note">بس الإيميلات المسموح لها تقدر تدخل.</p>
-
-          <details className="login-fallback">
-            <summary>دخول بكلمة المرور</summary>
-            <form className="admin-card" onSubmit={onSubmit} noValidate>
-              <div className="field">
-                <label htmlFor="email">البريد الإلكتروني</label>
-                <input id="email" type="email" autoComplete="username" dir="ltr"
-                  value={email} onChange={(e) => setEmail(e.target.value)} required />
-              </div>
-              <div className="field">
-                <label htmlFor="password">كلمة المرور</label>
-                <input id="password" type="password" autoComplete="current-password" dir="ltr"
-                  value={password} onChange={(e) => setPassword(e.target.value)} required />
-              </div>
-              <Turnstile siteKey={SITE_KEY} onToken={setToken} resetKey={resetKey} />
-              <button type="submit" className="cta-btn" disabled={busy}>
-                {busy ? 'جاري الدخول…' : 'دخول'}
-              </button>
-            </form>
-          </details>
           {error && <p className="form-error" role="alert">{error}</p>}
         </>
       )}
