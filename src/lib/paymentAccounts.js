@@ -13,7 +13,7 @@ export const PAYMENT_ACCOUNTS = [
     label: 'InstaPay',
     number: '01050217388',
     holder: 'منى',
-    logo: '/pay/instapay.png',
+    logo: '/pay/instapay.jpeg',
   },
 ]
 
