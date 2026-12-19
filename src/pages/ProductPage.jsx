@@ -374,6 +374,11 @@ export default function ProductPage() {
           <a href="/" aria-label={config.brand}><img src="/logo.webp" alt={config.brand} className="brand-logo-img" /></a>
           <p>{config.footer_note}</p>
           <a className="text-link" href={sellerWhatsApp()} target="_blank" rel="noreferrer">مساعدة؟ تواصل مع البائع على واتساب</a>
+          <p className="legal-links">
+            <Link to="/privacy">سياسة الخصوصية</Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms">شروط الاستخدام</Link>
+          </p>
         </div>
       </footer>
 
