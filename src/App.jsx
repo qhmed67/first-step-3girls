@@ -4,6 +4,8 @@ import ProductPage from './pages/ProductPage'
 
 // Admin and account screens load on demand; the product page stays lean.
 const MyOrders = lazy(() => import('./pages/MyOrders'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Terms = lazy(() => import('./pages/Terms'))
 const AdminLogin = lazy(() => import('./pages/AdminLogin'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 
@@ -13,6 +15,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<ProductPage />} />
         <Route path="/my-orders" element={<MyOrders />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/admin/:section" element={<AdminDashboard />} />
