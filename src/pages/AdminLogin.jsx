@@ -1,26 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSupabase, hasBackend } from '../lib/supabase'
-
-/**
- * Admin gate, Google only. After OAuth the app requires a verified email
- * that is allowlisted in admin_emails (or a matching admins row).
- * Every failure prints a specific reason, never a silent bounce.
- */
-async function adminCheck(supabase, user) {
-  if (!user) return { state: 'no_user' }
-  if (!user.email_confirmed_at) return { state: 'unverified' }
-  const email = (user.email ?? '').toLowerCase()
-  const { data: byId, error: idError } = await supabase
-    .from('admins').select('user_id').eq('user_id', user.id).maybeSingle()
-  if (idError) return { state: 'check_failed', detail: idError.message }
-  if (byId) return { state: 'ok' }
-  if (!email) return { state: 'denied' }
-  const { data: byEmail, error: emailError } = await supabase
-    .from('admin_emails').select('email').eq('email', email).maybeSingle()
-  if (emailError) return { state: 'check_failed', detail: emailError.message }
-  return byEmail ? { state: 'ok' } : { state: 'denied', email }
-}
+import { adminCheck, adminDeniedMessage } from '../lib/adminAccess'
 
 function GoogleIcon() {
   return (
@@ -40,28 +21,27 @@ export default function AdminLogin() {
 
   const settle = useCallback(async (supabase, user) => {
     const result = await adminCheck(supabase, user)
-    switch (result.state) {
-      case 'ok':
-        navigate('/admin', { replace: true })
-        break
-      case 'unverified':
-        setError('الإيميل مش متفعل عند مقدم الخدمة. فعّله الأول.')
-        break
-      case 'denied':
-        setError(`الإيميل ${result.email ?? ''} مش موجود في قائمة المسموح لهم. اطلب من صاحب المتجر يضيفه.`)
-        break
-      case 'check_failed':
-        setError(`تعذر التحقق من الصلاحية: ${result.detail ?? 'خطأ غير معروف'}`)
-        break
-      default:
-        setError('لم يتم استلام جلسة من جوجل. جرّب الدخول مرة أخرى.')
-    }
+    if (result.state === 'ok') navigate('/admin', { replace: true })
+    else setError(adminDeniedMessage(result))
     setChecking(false)
   }, [navigate])
 
   useEffect(() => {
     const supabase = getSupabase()
     if (!supabase) { setChecking(false); return undefined }
+
+    // The dashboard guard may have bounced us back with a reason.
+    try {
+      const reason = sessionStorage.getItem('monly_admin_reason')
+      if (reason) {
+        sessionStorage.removeItem('monly_admin_reason')
+        setError(adminDeniedMessage(JSON.parse(reason)))
+        setChecking(false)
+        return undefined
+      }
+    } catch {
+      // A broken stored reason must never block the login page.
+    }
 
     // Supabase may return its own OAuth errors in the URL after the redirect.
     const params = new URLSearchParams(window.location.search)

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { getSupabase, hasBackend } from '../lib/supabase'
 import { fetchConfig } from '../lib/api'
+import { adminCheck } from '../lib/adminAccess'
 import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
 import OrdersSection from './admin/OrdersSection'
 import ProductSection from './admin/ProductSection'
@@ -60,8 +61,11 @@ export default function AdminDashboard() {
     supabase.auth.getSession().then(async ({ data }) => {
       const user = data.session?.user
       if (!user) { navigate('/admin/login', { replace: true }); return }
-      const { data: adminRow } = await supabase.from('admins').select('user_id').eq('user_id', user.id).maybeSingle()
-      if (!adminRow) {
+      // Same check as the login page; a mismatch here used to bounce
+      // email-allowlisted admins in a silent loop.
+      const result = await adminCheck(supabase, user)
+      if (result.state !== 'ok') {
+        try { sessionStorage.setItem('monly_admin_reason', JSON.stringify(result)) } catch { /* storage may be blocked */ }
         await supabase.auth.signOut()
         navigate('/admin/login', { replace: true })
         return
