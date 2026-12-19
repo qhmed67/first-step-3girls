@@ -111,7 +111,7 @@ export default function Ticket({ order }) {
           <div className="ticket-total">
             <dt>الإجمالي</dt>
             <dd>{order.shipping === null || order.shipping === undefined
-              ? <span className="ticket-total-note">السعر فقط لحد ما نحدد الشحن</span>
+              ? <>{money(order.subtotal)} <span className="ticket-total-note">+ قيمة الشحن ستحدد عند التواصل</span></>
               : money(order.total)}</dd>
           </div>
         </dl>
@@ -124,18 +124,12 @@ export default function Ticket({ order }) {
             <span className="ticket-pay-pill">سيتم التواصل معك</span>
           </div>
           <p className="ticket-pay-text">
-            {order.shipping === null || order.shipping === undefined ? (
-              <>
-                ادفع من خلال هذا اللينك السعر المطلوب وخذ سكرين شوت وارسلها لنا ونحن سنتواصل
-                معك، أو تواصل معنا وادفع — الخيارات كلها متاحة، المهم راحتك.
-              </>
-            ) : (
-              <>
-                ادفع من خلال هذا اللينك السعر المطلوب <b dir="ltr">{money(order.total)}</b> وخذ
-                سكرين شوت وارسلها لنا ونحن سنتواصل معك، أو تواصل معنا وادفع — الخيارات كلها
-                متاحة، المهم راحتك.
-              </>
-            )}
+            ادفع المبلغ{' '}
+            {order.shipping === null || order.shipping === undefined
+              ? <b dir="ltr">{money(order.subtotal)}</b>
+              : <b dir="ltr">{money(order.total)}</b>}{' '}
+            بأي طريقة متاحة (فودافون كاش أو إنستاباي أو بالتواصل معنا)، وخذ سكرين شوت
+            وارسلها لنا ونحن سنتواصل معك، أو تواصل معنا وادفع — الخيارات كلها متاحة، المهم راحتك.
           </p>
 
           {PAYMENT_ACCOUNTS.length > 0 && (
@@ -145,7 +139,6 @@ export default function Ticket({ order }) {
               </p>
               <ul>
                 {PAYMENT_ACCOUNTS.map((method, i) => {
-                  const link = method.url && /^https?:\/\//.test(method.url) ? method.url : null
                   return (
                     <li key={`${method.label}-${method.number}-${i}`} className="ticket-account">
                       <div className="ticket-account-head">
@@ -159,11 +152,6 @@ export default function Ticket({ order }) {
                         <span dir="ltr">{method.number}</span>
                         <CopyButton value={method.number} label={method.label} />
                       </div>
-                      {link && (
-                        <a className="ticket-account-btn" href={link} target="_blank" rel="noreferrer">
-                          افتح {method.label} وادفع ↗
-                        </a>
-                      )}
                     </li>
                   )
                 })}

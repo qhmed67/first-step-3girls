@@ -7,14 +7,12 @@ export const PAYMENT_ACCOUNTS = [
     label: 'Vodafone Cash',
     number: '01050217388',
     holder: 'منى',
-    url: null,
-    logo: '/pay/vodafone-cash.jpg',
+    logo: '/pay/vodafone-cash.jpeg',
   },
   {
     label: 'InstaPay',
     number: '01050217388',
     holder: 'منى',
-    url: 'https://www.instapay.com.eg',
     logo: '/pay/instapay.png',
   },
 ]
