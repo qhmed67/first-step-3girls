@@ -139,7 +139,6 @@ export default function Ticket({ order }) {
               </p>
               <ul>
                 {PAYMENT_ACCOUNTS.map((method, i) => {
-                  const link = method.url && /^https?:\/\//.test(method.url) ? method.url : null
                   return (
                     <li key={`${method.label}-${method.number}-${i}`} className="ticket-account">
                       <div className="ticket-account-head">
@@ -153,11 +152,6 @@ export default function Ticket({ order }) {
                         <span dir="ltr">{method.number}</span>
                         <CopyButton value={method.number} label={method.label} />
                       </div>
-                      {link && (
-                        <a className="ticket-account-btn" href={link} target="_blank" rel="noreferrer">
-                          افتح {method.label} وادفع ↗
-                        </a>
-                      )}
                     </li>
                   )
                 })}
