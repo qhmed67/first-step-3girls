@@ -237,8 +237,7 @@ export default function AdminDashboard() {
       {msg && <p className="ok-box">{msg}</p>}
 
       {section === 'orders' && (
-        <OrdersSection orders={orders} onStatusChange={changeStatus} onRefresh={loadOrders}
-          whatsappNumber={cfg.whatsapp_number ?? ''} />
+        <OrdersSection orders={orders} onStatusChange={changeStatus} onRefresh={loadOrders} />
       )}
       {section === 'product' && (
         <ProductSection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy}

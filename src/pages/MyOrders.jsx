@@ -67,7 +67,7 @@ export default function MyOrders() {
                 </button>
                 {open && (
                   <div className="ticket-zone myorder-ticket">
-                    <Ticket order={order} whatsappNumber={config?.whatsapp_number ?? ''} />
+                    <Ticket order={order} />
                     <p className="ticket-save-hint">خد لقطة شاشة (Screenshot) للتذكرة واحتفظ بيها في معرض صور موبايلك عشان تراجعها وقت الاستلام.</p>
                   </div>
                 )}
