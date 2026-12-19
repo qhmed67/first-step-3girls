@@ -28,7 +28,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      {showWhatsApp && <FloatingWhatsApp />}
+      {showWhatsApp && <FloatingWhatsApp raised={pathname === '/'} />}
     </>
   )
 }
