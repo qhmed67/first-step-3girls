@@ -277,7 +277,7 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
                 </div>
               ))}
               <button type="button" className="cta-btn secondary"
-                onClick={() => setCfg((c) => ({ ...c, facts: [...(c.facts ?? []), { label: '', value: '' }] }))}>+ سطر شحن ودفع</button>
+                onClick={() => setCfg((c) => ({ ...c, facts: [...(c.facts ?? []), { label: '', value: '' }] }))}>+ سطر جديد</button>
             </div>
           )}
         </div>
