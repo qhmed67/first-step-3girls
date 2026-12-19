@@ -372,6 +372,14 @@ button{font-family:inherit}
 .mini-btn,.export-btn,.ticket-copy-btn{transition:border-color .18s ease,background-color .18s ease,transform .18s ease}
 .mini-btn:hover,.export-btn:hover{transform:translateY(-1px)}
 
+/* Admin login */
+.google-btn{background:#fff;color:var(--ink);border:1px solid var(--border);margin-top:8px}
+.google-btn:hover{background:#f6f6f6}
+.login-fallback{margin-top:20px}
+.login-fallback summary{cursor:pointer;font-weight:700;color:var(--secondary);font-size:14px}
+.ticket-account-label{display:flex;align-items:center;gap:8px}
+.ticket-account-logo{height:26px;width:auto;max-width:74px;object-fit:contain;border-radius:4px;background:#fff}
+
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none !important;animation:none !important}

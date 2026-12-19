@@ -5,6 +5,7 @@ import Turnstile from '../components/Turnstile'
 import Ticket from '../components/Ticket'
 import { GOVERNORATES as GOVS } from '../lib/governorates'
 import { computeShipping } from '../lib/delivery'
+import { sellerWhatsApp } from '../lib/paymentAccounts'
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
@@ -241,7 +242,7 @@ export default function ProductPage() {
             <div className="checkout-stack" id="checkout">
               {created ? (
                 <div className="ticket-zone">
-                  <Ticket order={created} whatsappNumber={config.whatsapp_number ?? ''} />
+                  <Ticket order={created} />
                   <p className="ticket-save-hint">خد لقطة شاشة (Screenshot) للتذكرة واحتفظ بيها في معرض صور موبايلك عشان تراجعها وقت الاستلام.</p>
                   <button
                     type="button"
@@ -372,6 +373,7 @@ export default function ProductPage() {
         <div className="footer-inner">
           <a href="/" aria-label={config.brand}><img src="/logo.webp" alt={config.brand} className="brand-logo-img" /></a>
           <p>{config.footer_note}</p>
+          <a className="text-link" href={sellerWhatsApp()} target="_blank" rel="noreferrer">مساعدة؟ تواصل مع البائع على واتساب</a>
         </div>
       </footer>
 

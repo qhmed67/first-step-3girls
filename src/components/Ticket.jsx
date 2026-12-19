@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PAYMENT_ACCOUNTS } from '../lib/paymentAccounts'
+import { PAYMENT_ACCOUNTS, sellerWhatsApp } from '../lib/paymentAccounts'
 
 export const STATUS_LABELS = {
   new: 'تم الاستلام',
@@ -54,18 +54,15 @@ function barcodeStyle(code) {
   return { backgroundImage: `repeating-linear-gradient(90deg, ${stops.join(', ')})` }
 }
 
-function whatsappHref(number, order) {
-  let digits = String(number || '').replace(/\D/g, '')
-  if (!digits) return null
-  if (digits.startsWith('0')) digits = `20${digits.slice(1)}`
+function whatsappHref(order) {
   const text = `مرحباً مونلي، بخصوص طلبي ${order.code} (${order.product_name_snapshot} — ${order.offer_label}) بمبلغ ${order.total} ${order.currency || 'ج.م'}:`
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+  return sellerWhatsApp(text)
 }
 
-export default function Ticket({ order, whatsappNumber = '' }) {
+export default function Ticket({ order }) {
   const currency = order.currency || 'ج.م'
   const statusLabel = STATUS_LABELS[order.status] || order.status
-  const waHref = whatsappHref(whatsappNumber, order)
+  const waHref = whatsappHref(order)
   const money = (v) => `${v} ${currency}`
 
   return (
@@ -151,7 +148,10 @@ export default function Ticket({ order, whatsappNumber = '' }) {
                   return (
                     <li key={`${method.label}-${method.number}-${i}`} className="ticket-account">
                       <div className="ticket-account-head">
-                        <p>{method.label}</p>
+                        <p className="ticket-account-label">
+                          {method.logo && <img src={method.logo} alt="" className="ticket-account-logo" />}
+                          {method.label}
+                        </p>
                         {method.holder && <p className="ticket-account-holder">باسم: {method.holder}</p>}
                       </div>
                       <div className="ticket-account-row">
@@ -171,9 +171,7 @@ export default function Ticket({ order, whatsappNumber = '' }) {
           )}
 
           <div className="ticket-actions">
-            {waHref && (
-              <a className="ticket-wa-btn" href={waHref} target="_blank" rel="noreferrer">ابعت على واتساب ↗</a>
-            )}
+            <a className="ticket-wa-btn" href={waHref} target="_blank" rel="noreferrer">مساعدة — تواصل مع البائع واتساب ↗</a>
           </div>
         </section>
 
