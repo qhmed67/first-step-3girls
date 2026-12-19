@@ -81,10 +81,21 @@ export default function AdminLogin() {
       if (!alive || !session?.user) return
       settle(supabase, session.user)
     })
+    const startedHere = sessionStorage.getItem('monly_oauth_started') === '1'
     supabase.auth.getSession().then(({ data }) => {
       if (!alive) return
-      if (data.session?.user) settle(supabase, data.session.user)
-      else setChecking(false)
+      if (data.session?.user) {
+        sessionStorage.removeItem('monly_oauth_started')
+        settle(supabase, data.session.user)
+        return
+      }
+      if (startedHere) {
+        // We sent the user to Google and came back with nothing: the redirect
+        // target is not accepted, so Supabase dropped the session elsewhere.
+        sessionStorage.removeItem('monly_oauth_started')
+        setError('رجعت من جوجل بدون جلسة. رابط الرجوع (Redirect URL) مش مضبوط في إعدادات Supabase.')
+      }
+      setChecking(false)
     })
     return () => { alive = false; subscription.subscription.unsubscribe() }
   }, [settle])
@@ -93,6 +104,7 @@ export default function AdminLogin() {
     setError('')
     const supabase = getSupabase()
     if (!supabase) { setError('لوحة الإدارة غير مفعلة حاليًا'); return }
+    sessionStorage.setItem('monly_oauth_started', '1')
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/admin/login` },
