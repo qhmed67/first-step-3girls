@@ -7,6 +7,7 @@ import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
 import OrdersSection from './admin/OrdersSection'
 import ProductSection from './admin/ProductSection'
 import DeliverySection from './admin/DeliverySection'
+import AdminsSection from './admin/AdminsSection'
 
 /**
  * Dashboard shell modeled on the reference store: URL-owned sections,
@@ -17,6 +18,7 @@ const SECTIONS = [
   { id: 'orders', label: 'الطلبات' },
   { id: 'product', label: 'المنتج' },
   { id: 'delivery', label: 'الشحن والدفع' },
+  { id: 'admins', label: 'الأدمنز' },
 ]
 const SECTION_IDS = SECTIONS.map((s) => s.id)
 
@@ -40,11 +42,19 @@ export default function AdminDashboard() {
   const [userEmail, setUserEmail] = useState('')
   const [cfg, setCfg] = useState(null)
   const [orders, setOrders] = useState([])
+  const [adminEmails, setAdminEmails] = useState([])
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const removedPaths = useRef(new Set())
   const filePickers = useRef({})
+
+  async function loadAdminEmails() {
+    const supabase = getSupabase()
+    if (!supabase) return
+    const { data } = await supabase.from('admin_emails').select('email').order('email')
+    setAdminEmails((data ?? []).map((row) => row.email))
+  }
 
   async function loadOrders() {
     const supabase = getSupabase()
@@ -73,6 +83,7 @@ export default function AdminDashboard() {
       if (!alive) return
       setUserEmail(user.email ?? '')
       setReady(true)
+      loadAdminEmails()
       const [config] = await Promise.all([fetchConfig(), loadOrders()])
       if (!alive) return
       setCfg({
@@ -249,6 +260,9 @@ export default function AdminDashboard() {
       )}
       {section === 'delivery' && (
         <DeliverySection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy} />
+      )}
+      {section === 'admins' && (
+        <AdminsSection emails={adminEmails} selfEmail={userEmail} onChanged={loadAdminEmails} />
       )}
     </main>
   )
