@@ -28,6 +28,6 @@ export function waNumber(phone = SELLER_PHONE) {
   return digits.startsWith('20') ? digits : `20${digits.replace(/^0/, '')}`
 }
 
-export function sellerWhatsApp(text = 'مرحباً، عندي استفسار عن الطلب:') {
+export function sellerWhatsApp(text = 'مرحباً، محتاج مساعدة') {
   return `https://wa.me/${waNumber()}?text=${encodeURIComponent(text)}`
 }
