@@ -101,7 +101,8 @@ export default function AdminLogin() {
       {checking ? <p className="page-sub">جاري التحقق…</p> : (
         <>
           <button type="button" className="cta-btn google-btn" onClick={googleLogin}>
-            <GoogleIcon /> الدخول بحساب جوجل
+            <span>الدخول بحساب جوجل</span>
+            <GoogleIcon />
           </button>
           <p className="cod-note">بس الإيميلات المسموح لها تقدر تدخل.</p>
         </>
