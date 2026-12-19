@@ -1,20 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getSupabase, hasBackend } from '../lib/supabase'
 
 /**
  * Admin gate, Google only. After OAuth the app requires a verified email
  * that is allowlisted in admin_emails (or a matching admins row).
+ * Every failure prints a specific reason, never a silent bounce.
  */
 async function adminCheck(supabase, user) {
-  if (!user) return 'no_user'
-  if (!user.email_confirmed_at) return 'unverified'
+  if (!user) return { state: 'no_user' }
+  if (!user.email_confirmed_at) return { state: 'unverified' }
   const email = (user.email ?? '').toLowerCase()
-  const { data: byId } = await supabase.from('admins').select('user_id').eq('user_id', user.id).maybeSingle()
-  if (byId) return 'ok'
-  if (!email) return 'denied'
-  const { data: byEmail } = await supabase.from('admin_emails').select('email').eq('email', email).maybeSingle()
-  return byEmail ? 'ok' : 'denied'
+  const { data: byId, error: idError } = await supabase
+    .from('admins').select('user_id').eq('user_id', user.id).maybeSingle()
+  if (idError) return { state: 'check_failed', detail: idError.message }
+  if (byId) return { state: 'ok' }
+  if (!email) return { state: 'denied' }
+  const { data: byEmail, error: emailError } = await supabase
+    .from('admin_emails').select('email').eq('email', email).maybeSingle()
+  if (emailError) return { state: 'check_failed', detail: emailError.message }
+  return byEmail ? { state: 'ok' } : { state: 'denied', email }
 }
 
 function GoogleIcon() {
@@ -31,27 +36,58 @@ function GoogleIcon() {
 export default function AdminLogin() {
   const navigate = useNavigate()
   const [checking, setChecking] = useState(true)
-  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+
+  const settle = useCallback(async (supabase, user) => {
+    const result = await adminCheck(supabase, user)
+    switch (result.state) {
+      case 'ok':
+        navigate('/admin', { replace: true })
+        break
+      case 'unverified':
+        setError('الإيميل مش متفعل عند مقدم الخدمة. فعّله الأول.')
+        break
+      case 'denied':
+        setError(`الإيميل ${result.email ?? ''} مش موجود في قائمة المسموح لهم. اطلب من صاحب المتجر يضيفه.`)
+        break
+      case 'check_failed':
+        setError(`تعذر التحقق من الصلاحية: ${result.detail ?? 'خطأ غير معروف'}`)
+        break
+      default:
+        setError('لم يتم استلام جلسة من جوجل. جرّب الدخول مرة أخرى.')
+    }
+    setChecking(false)
+  }, [navigate])
 
   useEffect(() => {
     const supabase = getSupabase()
-    if (!supabase) { setChecking(false); return }
-    let alive = true
-    supabase.auth.getSession().then(async ({ data }) => {
-      const user = data.session?.user
-      const result = user ? await adminCheck(supabase, user) : 'no_user'
-      if (!alive) return
-      if (result === 'ok') navigate('/admin', { replace: true })
-      else if (result === 'unverified') setNotice('الإيميل مش متفعل. فعّله الأول.')
-      else if (result === 'denied') {
-        setNotice('الإيميل ده مش مسموح له بالدخول.')
-        await supabase.auth.signOut()
-      }
+    if (!supabase) { setChecking(false); return undefined }
+
+    // Supabase may return its own OAuth errors in the URL after the redirect.
+    const params = new URLSearchParams(window.location.search)
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const urlError = params.get('error_description') || params.get('error')
+      || hashParams.get('error_description') || hashParams.get('error')
+    if (urlError) {
+      setError(`جوجل رفض الدخول: ${urlError}`)
       setChecking(false)
+      return undefined
+    }
+
+    let alive = true
+    // The code exchange after the redirect can finish after mount, so listen
+    // for SIGNED_IN instead of checking the session only once.
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!alive || !session?.user) return
+      settle(supabase, session.user)
     })
-    return () => { alive = false }
-  }, [navigate])
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return
+      if (data.session?.user) settle(supabase, data.session.user)
+      else setChecking(false)
+    })
+    return () => { alive = false; subscription.subscription.unsubscribe() }
+  }, [settle])
 
   async function googleLogin() {
     setError('')
@@ -61,7 +97,7 @@ export default function AdminLogin() {
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/admin/login` },
     })
-    if (oauthError) setError('تعذر فتح تسجيل الدخول بجوجل')
+    if (oauthError) setError(`تعذر فتح تسجيل الدخول بجوجل: ${oauthError.message}`)
   }
 
   return (
@@ -70,16 +106,15 @@ export default function AdminLogin() {
       <h1 className="page-title">دخول الإدارة</h1>
       <p className="page-sub">لوحة تعديل المنتج وإدارة الطلبات.</p>
       {!hasBackend() && <p className="form-error">لوحة الإدارة غير مفعلة حاليًا.</p>}
-      {notice && <p className="form-error" role="alert">{notice}</p>}
       {checking ? <p className="page-sub">جاري التحقق…</p> : (
         <>
           <button type="button" className="cta-btn google-btn" onClick={googleLogin}>
             <GoogleIcon /> الدخول بحساب جوجل
           </button>
           <p className="cod-note">بس الإيميلات المسموح لها تقدر تدخل.</p>
-          {error && <p className="form-error" role="alert">{error}</p>}
         </>
       )}
+      {error && <p className="form-error" role="alert">{error}</p>}
     </main>
   )
 }
