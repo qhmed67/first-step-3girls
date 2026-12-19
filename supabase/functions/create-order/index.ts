@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
     // Server owns pricing: read the offer from config, never trust the client.
     const { data: config, error: configError } = await admin
       .from('product_config')
-      .select('product_name, currency, offers, delivery_mode, delivery_zones, default_shipping')
+      .select('product_name, price, currency, offers, delivery_mode, delivery_zones, default_shipping')
       .eq('id', 1)
       .maybeSingle()
     if (configError || !config) {
@@ -164,16 +164,23 @@ Deno.serve(async (req) => {
       return json({ error: 'server_error' }, 500, cors)
     }
     const offers = Array.isArray(config.offers) ? (config.offers as Offer[]) : []
+    // A product may have no offers at all: then the base product price wins.
+    // With offers present, an unknown offer id is rejected, never guessed.
     const offer = offers.find((o) => o.id === body.offer_id)
-    const price = offer ? cleanMoney(offer.price) : null
-    if (!offer || price === null) {
+    if (offers.length > 0 && !offer) {
+      return json({ error: 'invalid_offer' }, 400, cors)
+    }
+    const price = offer ? cleanMoney(offer.price) : cleanMoney(config.price)
+    if (price === null) {
       return json({ error: 'invalid_offer' }, 400, cors)
     }
     const qty = 1
     const subtotal = price
     // Delivery fee: free-shipping offers win, then on-contact (null), then
     // the governorate's zone price, then the default fee. Server-owned.
-    const freeShipping = offer.free_shipping === undefined ? Number(offer.shipping) === 0 : offer.free_shipping === true
+    const freeShipping = offer
+      ? offer.free_shipping === undefined ? Number(offer.shipping) === 0 : offer.free_shipping === true
+      : false
     let shipping: number | null
     if (freeShipping) {
       shipping = 0
@@ -183,7 +190,7 @@ Deno.serve(async (req) => {
       const gov = body.customer.governorate.trim()
       const zones = Array.isArray(config.delivery_zones) ? (config.delivery_zones as Zone[]) : []
       const zone = zones.find((z) => Array.isArray(z.governorates) && z.governorates.map((g) => String(g).trim()).includes(gov))
-      shipping = (zone ? cleanMoney(zone.price) : null) ?? cleanMoney(config.default_shipping) ?? cleanMoney(offer.shipping) ?? 0
+      shipping = (zone ? cleanMoney(zone.price) : null) ?? cleanMoney(config.default_shipping) ?? (offer ? cleanMoney(offer.shipping) : null) ?? 0
     }
     const total = price + (shipping ?? 0)
 
@@ -196,8 +203,8 @@ Deno.serve(async (req) => {
       phone,
       governorate: body.customer.governorate,
       address: body.customer.address,
-      offer_id: offer.id,
-      offer_label: offer.label,
+      offer_id: offer?.id ?? 'base',
+      offer_label: offer?.label ?? '',
       qty,
       unit_price: price,
       subtotal,

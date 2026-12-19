@@ -143,7 +143,6 @@ export default function AdminDashboard() {
     if (!cfg.product_name.trim()) return 'اسم المنتج مطلوب'
     if (!(Number(cfg.price) >= 0)) return 'السعر غير صحيح'
     if (cfg.old_price !== null && cfg.old_price !== '' && !(Number(cfg.old_price) >= 0)) return 'السعر قبل الخصم غير صحيح'
-    if (!cfg.offers?.length) return 'لازم عرض واحد على الأقل'
     for (const o of cfg.offers) {
       if (!o.label.trim()) return 'كل عرض لازم له اسم'
       if (!(Number(o.price) >= 0) || !(Number(o.qty) >= 1)) return 'بيانات عرض غير صحيحة'
