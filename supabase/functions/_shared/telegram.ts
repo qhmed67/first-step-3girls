@@ -130,7 +130,7 @@ export async function notifyNewOrder(
     `<blockquote>${escapeHtml(order.address)}</blockquote>`,
     '',
     '<b>الطلب</b>',
-    `${escapeHtml(order.productName)} — ${escapeHtml(order.offerLabel)} × ${order.qty}`,
+    `${escapeHtml(order.productName)}${order.offerLabel ? ` — ${escapeHtml(order.offerLabel)}` : ''} × ${order.qty}`,
     '',
     `السعر  <b>${money(order.subtotal)}</b>`,
     order.shipping === null
