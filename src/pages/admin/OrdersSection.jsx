@@ -68,7 +68,7 @@ function StatusBadge({ status }) {
   return <span className={`status-badge st-${status}`}>{STATUS_LABELS[status]}</span>
 }
 
-function OrderDetail({ order, whatsappNumber, onClose, onStatusChange }) {
+function OrderDetail({ order, onClose, onStatusChange }) {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
@@ -151,7 +151,7 @@ function OrderDetail({ order, whatsappNumber, onClose, onStatusChange }) {
             </button>
             {ticketOpen && (
               <div className="ticket-zone" style={{ padding: '14px 6px', marginTop: 8 }}>
-                <Ticket order={order} whatsappNumber={whatsappNumber} />
+                <Ticket order={order} />
               </div>
             )}
           </section>
@@ -195,7 +195,7 @@ function OrderDetail({ order, whatsappNumber, onClose, onStatusChange }) {
   )
 }
 
-export default function OrdersSection({ orders, onStatusChange, onRefresh, whatsappNumber = '' }) {
+export default function OrdersSection({ orders, onStatusChange, onRefresh }) {
   const [statusFilter, setStatusFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -321,7 +321,7 @@ export default function OrdersSection({ orders, onStatusChange, onRefresh, whats
         </div>
 
         {selected ? (
-          <OrderDetail key={selected.id} order={selected} whatsappNumber={whatsappNumber}
+          <OrderDetail key={selected.id} order={selected}
             onClose={() => setSelectedId(null)} onStatusChange={onStatusChange} />
         ) : (
           <div className="orders-sub" style={{ border: '1px dashed var(--border)', padding: 40, textAlign: 'center', background: '#fff' }}>
