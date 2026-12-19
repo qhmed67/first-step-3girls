@@ -122,9 +122,11 @@ export default function ProductPage() {
 
   const offers = config?.offers?.length ? config.offers : []
   const offer = offers.find((o) => o.id === offerId) ?? offers[0]
+  // No offers configured: the product's own price is the whole offer.
+  const unitPrice = offer ? Number(offer.price) : Number(config?.price ?? 0)
   const images = useMemo(() => (config?.images ?? []).map(imageUrl).filter(Boolean), [config])
-  const oldTotal = offer && config?.old_price ? config.old_price * (offer.qty || 1) : 0
-  const discount = offer && oldTotal > offer.price ? Math.round((1 - offer.price / oldTotal) * 100) : 0
+  const oldTotal = config?.old_price ? Number(config.old_price) * (offer?.qty || 1) : 0
+  const discount = oldTotal > unitPrice && unitPrice > 0 ? Math.round((1 - unitPrice / oldTotal) * 100) : 0
   const shipping = config ? computeShipping(config, fields.government, offer) : 0
 
   function setField(key, value) {
@@ -155,7 +157,7 @@ export default function ProductPage() {
           governorate: fields.government.trim(),
           address: fields.address.trim(),
         },
-        offerId: offer.id,
+        offerId: offer?.id ?? 'base',
         turnstileToken,
         idempotencyKey: idempotencyKey.current,
       })
@@ -232,7 +234,7 @@ export default function ProductPage() {
             {config.bio && <p className="summary">{config.bio}</p>}
 
             <div className="price-row">
-              <span className="sale-price">{offer?.price} {config.currency}</span>
+              <span className="sale-price">{unitPrice} {config.currency}</span>
               {discount > 0 && <span className="old-price">{oldTotal} {config.currency}</span>}
               {discount > 0 && <span className="discount-pill">وفّر {discount}%</span>}
             </div>
@@ -256,37 +258,39 @@ export default function ProductPage() {
                 </div>
               ) : (
                 <form id="orderForm" onSubmit={onSubmit} noValidate>
-                  <section className="checkout-card" aria-labelledby="offers-title">
-                    <h2 id="offers-title" className="section-head">اختر العرض</h2>
-                    <div className="offers" role="radiogroup" aria-label="اختر العرض">
-                      {offers.map((o) => {
-                        const oShip = computeShipping(config, fields.government, o)
-                        return (
-                          <button
-                            key={o.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={o.id === offer?.id}
-                            className={o.id === offer?.id ? 'offer-card selected' : 'offer-card'}
-                            onClick={() => setOfferId(o.id)}
-                          >
-                            <span className="offer-radio" aria-hidden="true" />
-                            <span className="offer-main">
-                              <strong>
-                                {o.label}{' '}
-                                <span className="offer-inline-price">
-                                  ب {o.price} {config.currency}
-                                  {oShip === null ? '' : oShip === 0 ? ' + شحن مجاني' : ' + مصاريف الشحن'}
-                                </span>
-                              </strong>
-                              {o.details && <small>{o.details}</small>}
-                              {o.badge && <span className="offer-badge">{o.badge}</span>}
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </section>
+                  {offers.length > 0 && (
+                    <section className="checkout-card" aria-labelledby="offers-title">
+                      <h2 id="offers-title" className="section-head">اختر العرض</h2>
+                      <div className="offers" role="radiogroup" aria-label="اختر العرض">
+                        {offers.map((o) => {
+                          const oShip = computeShipping(config, fields.government, o)
+                          return (
+                            <button
+                              key={o.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={o.id === offer?.id}
+                              className={o.id === offer?.id ? 'offer-card selected' : 'offer-card'}
+                              onClick={() => setOfferId(o.id)}
+                            >
+                              <span className="offer-radio" aria-hidden="true" />
+                              <span className="offer-main">
+                                <strong>
+                                  {o.label}{' '}
+                                  <span className="offer-inline-price">
+                                    ب {o.price} {config.currency}
+                                    {oShip === null ? '' : oShip === 0 ? ' + شحن مجاني' : ' + مصاريف الشحن'}
+                                  </span>
+                                </strong>
+                                {o.details && <small>{o.details}</small>}
+                                {o.badge && <span className="offer-badge">{o.badge}</span>}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </section>
+                  )}
 
                   <section className="checkout-card" aria-labelledby="checkout-title">
                     <h2 id="checkout-title" className="section-head">يرجى ادخال معلوماتك لإكمال <b>الطلب</b></h2>
@@ -322,14 +326,14 @@ export default function ProductPage() {
                   {error && <p className="form-error" role="alert">{error}</p>}
 
                   <dl className="invoice">
-                    <div className="invoice-row"><dt>إجمالي المنتجات</dt><dd>{offer?.price} {config.currency}</dd></div>
+                    <div className="invoice-row"><dt>إجمالي المنتجات</dt><dd>{unitPrice} {config.currency}</dd></div>
                     <div className="invoice-row">
                       <dt>تكلفة الشحن</dt>
                       <dd>{shipping === null ? 'يُحدد عند تأكيد الطلب' : shipping === 0 ? 'مجاني' : `${shipping} ${config.currency}`}</dd>
                     </div>
                     <div className="invoice-row total">
                       <dt>الإجمالي</dt>
-                      <dd>{offer ? offer.price + (shipping ?? 0) : 0} {config.currency}{shipping === null ? ' + الشحن' : ''}</dd>
+                      <dd>{unitPrice + (shipping ?? 0)} {config.currency}{shipping === null ? ' + الشحن' : ''}</dd>
                     </div>
                   </dl>
 
@@ -384,7 +388,7 @@ export default function ProductPage() {
 
       <div className="sticky-bar">
         <div className="sticky-price">
-          <b>{offer?.price} {config.currency}</b>
+          <b>{unitPrice} {config.currency}</b>
           {discount > 0 && <del>{oldTotal} {config.currency}</del>}
         </div>
         <a href="#checkout" className="cta-btn sticky-cta">اضغط هنا للشراء</a>

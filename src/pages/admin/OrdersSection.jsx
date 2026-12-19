@@ -47,7 +47,8 @@ function orderDetailsMessage(order) {
   const amount = order.shipping === null || order.shipping === undefined
     ? `${order.subtotal} ${order.currency || 'ج.م'} + الشحن عند التأكيد`
     : `${order.total} ${order.currency || 'ج.م'}`
-  return `مرحباً ${order.customer_name}، بخصوص طلبك ${order.code} من Monly — ${order.product_name_snapshot} (${order.offer_label} × ${order.qty}) بمبلغ ${amount}. نأكد الطلب والعنوان.`
+  const offerPart = order.offer_label ? ` (${order.offer_label} × ${order.qty})` : ''
+  return `مرحباً ${order.customer_name}، بخصوص طلبك ${order.code} من Monly — ${order.product_name_snapshot}${offerPart} بمبلغ ${amount}. نأكد الطلب والعنوان.`
 }
 
 function orderStatusMessage(order) {
@@ -133,7 +134,7 @@ function OrderDetail({ order, onClose, onStatusChange }) {
               <span className="ticket-item-qty" dir="ltr">×{order.qty}</span>
             </div>
             <div className="ticket-item-row ticket-item-sub">
-              <span>{order.offer_label}</span>
+              {order.offer_label ? <span>{order.offer_label}</span> : <span />}
               <span>{money(order, order.subtotal)}</span>
             </div>
             <dl className="ticket-money" style={{ marginTop: 8 }}>

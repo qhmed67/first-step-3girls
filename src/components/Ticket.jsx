@@ -55,7 +55,8 @@ function barcodeStyle(code) {
 }
 
 function whatsappHref(order) {
-  const text = `مرحباً مونلي، بخصوص طلبي ${order.code} (${order.product_name_snapshot} — ${order.offer_label}) بمبلغ ${order.total} ${order.currency || 'ج.م'}:`
+  const offerPart = order.offer_label ? ` — ${order.offer_label}` : ''
+  const text = `مرحباً مونلي، بخصوص طلبي ${order.code} (${order.product_name_snapshot}${offerPart}) بمبلغ ${order.total} ${order.currency || 'ج.م'}:`
   return sellerWhatsApp(text)
 }
 
@@ -88,7 +89,7 @@ export default function Ticket({ order }) {
             <span className="ticket-item-qty" dir="ltr">×{order.qty}</span>
           </div>
           <div className="ticket-item-row ticket-item-sub">
-            <span>{order.offer_label}</span>
+            {order.offer_label ? <span>{order.offer_label}</span> : <span />}
             <span>{money(order.subtotal)}</span>
           </div>
           <div className="ticket-item-row ticket-item-sub">

@@ -160,6 +160,11 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
         <div className="checkout-card" style={{ boxShadow: 'none' }}>
           <h3 className="section-head">اختر العرض</h3>
           <div className="offers">
+            {offers.length === 0 && (
+              <p className="cod-note" style={{ textAlign: 'right' }}>
+                لا توجد عروض — الزائر يرى سعر المنتج الأساسي ({cfg.price} {cfg.currency}) والشحن حسب المحافظة.
+              </p>
+            )}
             {offers.map((o, i) => (
               <div key={o.id ?? i} className={i === 0 ? 'offer-card selected' : 'offer-card'}>
                 <span className="offer-radio" aria-hidden="true" />
@@ -189,10 +194,8 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
                         شحن مجاني لهذا العرض
                       </label></div>
                   </div>
-                  {offers.length > 1 && (
-                    <button type="button" className="mini-btn"
-                      onClick={() => setCfg((c) => ({ ...c, offers: c.offers.filter((_, j) => j !== i) }))}>حذف العرض</button>
-                  )}
+                  <button type="button" className="mini-btn"
+                    onClick={() => setCfg((c) => ({ ...c, offers: c.offers.filter((_, j) => j !== i) }))}>حذف العرض</button>
                 </div>
               ))}
               <button type="button" className="cta-btn secondary"
