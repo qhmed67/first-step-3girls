@@ -8,10 +8,14 @@ function WhatsAppGlyph() {
   )
 }
 
-/** Floating contact pill, storefront pages only (hidden in print). */
-export default function FloatingWhatsApp() {
+/**
+ * Floating contact pill, storefront pages only (hidden in print).
+ * `raised` lifts it above the sticky price bar, which exists only on the
+ * product page; legal pages keep it at the normal corner.
+ */
+export default function FloatingWhatsApp({ raised = false }) {
   return (
-    <a className="wa-float" href={sellerWhatsApp('مرحباً، محتاج مساعدة')}
+    <a className={raised ? 'wa-float wa-float-raised' : 'wa-float'} href={sellerWhatsApp('مرحباً، محتاج مساعدة')}
       target="_blank" rel="noreferrer" aria-label="تواصل معنا على واتساب">
       <span className="wa-float-icon"><WhatsAppGlyph /></span>
       <span className="wa-float-label">تواصل معنا</span>

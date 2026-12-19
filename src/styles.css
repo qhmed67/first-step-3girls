@@ -403,7 +403,8 @@ button{font-family:inherit}
 
 @keyframes waIn{from{opacity:0;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}
 @media(max-width:899px){
-  .wa-float{bottom:92px}
+  /* Only the product page has a sticky buy bar to clear. */
+  .wa-float-raised{bottom:92px}
   /* Clearance so the fixed pill never covers the legal links at the page end. */
   .footer-inner{padding-bottom:180px}
   .legal{padding-bottom:180px}
