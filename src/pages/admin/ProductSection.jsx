@@ -154,14 +154,14 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
             {open === 'price' && (
               <div className="edit-panel">
                 <div className="field-row">
-                  <div className="field"><label htmlFor="f-old">السعر</label>
+                  <div className="field"><label htmlFor="f-old">السعر الأساسي (قبل الخصم)</label>
                     <input id="f-old" type="number" min="0" value={cfg.old_price ?? ''} onChange={bind('old_price')} /></div>
                   <div className="field"><label htmlFor="f-price">السعر بعد الخصم</label>
                     <input id="f-price" type="number" min="0" value={cfg.price} onChange={bind('price')} /></div>
                 </div>
                 <p className="cod-note" style={{ textAlign: 'right' }}>
-                  السعر هو السعر الأصلي قبل الخصم ويظهر مشطوبًا للعميل، والسعر بعد الخصم هو اللي العميل يدفعه.
-                  سيب السعر فاضي لو مفيش خصم. ولو فيه عروض، كل عرض له سعره من بلوك «اختر العرض» ويُقارن بنفس النسبة.
+                  السعر الأساسي هو السعر قبل الخصم ويظهر مشطوبًا للعميل، والسعر بعد الخصم هو اللي العميل يدفعه ولازم يكون أصغر منه.
+                  سيب السعر الأساسي فاضي لو مفيش خصم. ولو فيه عروض، كل عرض له سعره من بلوك «اختر العرض» ويُقارن بنفس النسبة.
                 </p>
               </div>
             )}
