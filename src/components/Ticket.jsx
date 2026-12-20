@@ -54,16 +54,16 @@ function barcodeStyle(code) {
   return { backgroundImage: `repeating-linear-gradient(90deg, ${stops.join(', ')})` }
 }
 
-function whatsappHref(order) {
+function whatsappHref(order, phone) {
   const offerPart = order.offer_label ? ` — ${order.offer_label}` : ''
   const text = `مرحباً مونلي، بخصوص طلبي ${order.code} (${order.product_name_snapshot}${offerPart}) بمبلغ ${order.total} ${order.currency || 'ج.م'}:`
-  return sellerWhatsApp(text)
+  return sellerWhatsApp(text, phone)
 }
 
-export default function Ticket({ order }) {
+export default function Ticket({ order, logoUrl = '', whatsappNumber = '' }) {
   const currency = order.currency || 'ج.م'
   const statusLabel = STATUS_LABELS[order.status] || order.status
-  const waHref = whatsappHref(order)
+  const waHref = whatsappHref(order, whatsappNumber)
   const money = (v) => `${v} ${currency}`
 
   return (
@@ -71,7 +71,7 @@ export default function Ticket({ order }) {
       <article className="ticket-paper" data-print="ticket">
         <header className="ticket-head">
           <div className="ticket-brand">
-            <img src="/logo.webp" alt="Monly" className="ticket-logo" />
+            <img src={logoUrl || '/logo.webp'} alt="Monly" className="ticket-logo" />
             <p className="ticket-brand-sub">تذكرة طلب</p>
           </div>
           <div className="ticket-code-box">

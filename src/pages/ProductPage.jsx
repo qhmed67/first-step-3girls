@@ -198,7 +198,7 @@ export default function ProductPage() {
     <>
       <header className="header">
         <div className="header-inner">
-          <a href="/" aria-label={config.brand}><img src="/logo.webp" alt={config.brand} className="brand-logo-img" /></a>
+          <a href="/" aria-label={config.brand}><img src={config.logo_url ? imageUrl(config.logo_url) : '/logo.webp'} alt={config.brand} className="brand-logo-img" /></a>
           <span className="header-note">{config.tagline}</span>
           <Link className="header-link" to="/my-orders">طلباتي</Link>
         </div>
@@ -244,7 +244,7 @@ export default function ProductPage() {
             <div className="checkout-stack" id="checkout">
               {created ? (
                 <div className="ticket-zone">
-                  <Ticket order={created} />
+                  <Ticket order={created} logoUrl={config.logo_url ? imageUrl(config.logo_url) : ''} whatsappNumber={config.whatsapp_number ?? ''} />
                   <p className="ticket-save-hint">خد لقطة شاشة (Screenshot) للتذكرة واحتفظ بيها في معرض صور موبايلك عشان تراجعها وقت الاستلام.</p>
                   <button
                     type="button"
@@ -375,9 +375,9 @@ export default function ProductPage() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <a href="/" aria-label={config.brand}><img src="/logo.webp" alt={config.brand} className="brand-logo-img" /></a>
+          <a href="/" aria-label={config.brand}><img src={config.logo_url ? imageUrl(config.logo_url) : '/logo.webp'} alt={config.brand} className="brand-logo-img" /></a>
           <p>{config.footer_note}</p>
-          <a className="text-link" href={sellerWhatsApp()} target="_blank" rel="noreferrer">مساعدة؟ تواصل مع البائع على واتساب</a>
+          <a className="text-link" href={sellerWhatsApp(undefined, config.whatsapp_number)} target="_blank" rel="noreferrer">مساعدة؟ تواصل مع البائع على واتساب</a>
           <p className="legal-links">
             <Link to="/privacy">سياسة الخصوصية</Link>
             <span aria-hidden="true">·</span>

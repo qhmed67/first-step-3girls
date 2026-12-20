@@ -89,6 +89,7 @@ export default function AdminDashboard() {
       setCfg({
         ...config,
         whatsapp_number: config.whatsapp_number ?? '',
+        logo_url: config.logo_url ?? '',
         delivery_mode: config.delivery_mode === 'on_contact' ? 'on_contact' : 'zones',
         delivery_zones: config.delivery_zones ?? [],
         default_shipping: config.default_shipping ?? 70,
@@ -133,6 +134,27 @@ export default function AdminDashboard() {
     setMsg('تم رفع الصورة. احفظ التعديلات لتثبيتها على الموقع.')
   }
 
+  async function uploadLogo(file) {
+    setErr(''); setMsg('')
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setErr('الملف ليس صورة'); return }
+    if (file.size > MAX_IMAGE_BYTES) { setErr('حجم الصورة يتجاوز الحد الأقصى 20 ميجا'); return }
+    const supabase = getSupabase()
+    const path = `logo/${crypto.randomUUID()}.${extOf(file)}`
+    const { error } = await supabase.storage.from('product-images').upload(path, file, { contentType: file.type })
+    if (error) { setErr('فشل رفع اللوجو'); return }
+    setCfg((c) => {
+      if (c.logo_url) removedPaths.current.add(c.logo_url)
+      return { ...c, logo_url: path }
+    })
+    setMsg('تم رفع اللوجو. احفظ التعديلات لتثبيته على الموقع.')
+  }
+
+  function removeLogo() {
+    if (cfg.logo_url) removedPaths.current.add(cfg.logo_url)
+    setCfg((c) => ({ ...c, logo_url: '' }))
+  }
+
   function removeImage(index) {
     const path = cfg.images[index]
     if (path && !path.startsWith('/')) removedPaths.current.add(path)
@@ -149,6 +171,8 @@ export default function AdminDashboard() {
       if (o.free_shipping === undefined && o.shipping !== undefined && !(Number(o.shipping) >= 0)) return 'بيانات عرض غير صحيحة'
     }
     if (cfg.images.length > MAX_IMAGES) return `الحد الأقصى ${MAX_IMAGES} صور`
+    const wa = (cfg.whatsapp_number ?? '').replace(/\D/g, '')
+    if (wa && (wa.length < 10 || wa.length > 15)) return 'رقم الواتساب غير صحيح'
     return ''
   }
 
@@ -164,7 +188,7 @@ export default function AdminDashboard() {
       brand: cfg.brand, tagline: cfg.tagline, kicker: cfg.kicker,
       product_name: cfg.product_name.trim(), bio: cfg.bio,
       price: Number(cfg.price), old_price: cfg.old_price === '' ? null : Number(cfg.old_price),
-      currency: cfg.currency || 'ج.م', images: cfg.images,
+      currency: cfg.currency || 'ج.م', images: cfg.images, logo_url: cfg.logo_url ?? '',
       offers: cfg.offers.map((o) => {
         const free = o.free_shipping === undefined ? Number(o.shipping) === 0 : !!o.free_shipping
         return {
@@ -206,6 +230,19 @@ export default function AdminDashboard() {
       setMsg('تم حفظ التعديلات. الموقع يعرضها الآن.')
     }
     setBusy(false)
+  }
+
+  async function deleteAllOrders() {
+    const sure = window.confirm(
+      'تحذير: هيتم حذف كل الطلبات نهائيًا ومش هتقدر ترجعها. التذاكر عند العملاء هتفضل معاهم، لكن السجل عندنا هيتشال. متأكد إنك عايز تحذف الكل؟',
+    )
+    if (!sure) return
+    setErr(''); setMsg('')
+    const supabase = getSupabase()
+    const { error } = await supabase.from('orders').delete().not('id', 'is', null)
+    if (error) { setErr('فشل حذف الطلبات'); return }
+    setOrders([])
+    setMsg('تم حذف كل الطلبات.')
   }
 
   async function changeStatus(order, next, note) {
@@ -251,11 +288,13 @@ export default function AdminDashboard() {
       {msg && <p className="ok-box">{msg}</p>}
 
       {section === 'orders' && (
-        <OrdersSection orders={orders} onStatusChange={changeStatus} onRefresh={loadOrders} />
+        <OrdersSection orders={orders} onStatusChange={changeStatus} onRefresh={loadOrders}
+          onDeleteAll={deleteAllOrders} />
       )}
       {section === 'product' && (
         <ProductSection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy}
-          onUpload={uploadImage} onRemoveImage={removeImage} filePickers={filePickers} />
+          onUpload={uploadImage} onRemoveImage={removeImage} filePickers={filePickers}
+          onUploadLogo={uploadLogo} onRemoveLogo={removeLogo} />
       )}
       {section === 'delivery' && (
         <DeliverySection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy} />

@@ -4,10 +4,10 @@
 // redeploying.
 export const PAYMENT_ACCOUNTS = [
   {
-    label: 'Vodafone Cash',
+    label: 'محفظة',
     number: '01050217388',
     holder: 'منى',
-    logo: '/pay/vodafone-cash.jpeg',
+    logo: '/pay/wallet.png',
   },
   {
     label: 'InstaPay',
@@ -26,6 +26,6 @@ export function waNumber(phone = SELLER_PHONE) {
   return digits.startsWith('20') ? digits : `20${digits.replace(/^0/, '')}`
 }
 
-export function sellerWhatsApp(text = 'مرحباً، محتاج مساعدة') {
-  return `https://wa.me/${waNumber()}?text=${encodeURIComponent(text)}`
+export function sellerWhatsApp(text = 'مرحباً، محتاج مساعدة', phone = SELLER_PHONE) {
+  return `https://wa.me/${waNumber(phone || SELLER_PHONE)}?text=${encodeURIComponent(text)}`
 }

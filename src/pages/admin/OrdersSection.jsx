@@ -196,7 +196,7 @@ function OrderDetail({ order, onClose, onStatusChange }) {
   )
 }
 
-export default function OrdersSection({ orders, onStatusChange, onRefresh }) {
+export default function OrdersSection({ orders, onStatusChange, onRefresh, onDeleteAll }) {
   const [statusFilter, setStatusFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -263,6 +263,9 @@ export default function OrdersSection({ orders, onStatusChange, onRefresh }) {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="export-btn" onClick={() => onRefresh?.()}>تحديث</button>
           <button type="button" className="export-btn" onClick={exportCsv} disabled={filtered.length === 0}>تصدير CSV</button>
+          <button type="button" className="danger-btn" onClick={onDeleteAll} disabled={orders.length === 0}>
+            حذف كل الطلبات
+          </button>
         </div>
       </div>
 

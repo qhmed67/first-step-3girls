@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { fetchMyOrders, fetchConfig, hasBackend } from '../lib/api'
+import { fetchMyOrders, fetchConfig, hasBackend, imageUrl } from '../lib/api'
 import Ticket, { STATUS_LABELS } from '../components/Ticket'
 
 function formatDate(value) {
@@ -29,7 +29,7 @@ export default function MyOrders() {
     <>
       <header className="header">
         <div className="header-inner">
-          <Link to="/" aria-label="Monly"><img src="/logo.webp" alt="Monly" className="brand-logo-img" /></Link>
+          <Link to="/" aria-label="Monly"><img src={config?.logo_url ? imageUrl(config.logo_url) : '/logo.webp'} alt="Monly" className="brand-logo-img" /></Link>
           <span className="header-note">طلباتي من هذا الجهاز</span>
         </div>
       </header>
@@ -67,7 +67,7 @@ export default function MyOrders() {
                 </button>
                 {open && (
                   <div className="ticket-zone myorder-ticket">
-                    <Ticket order={order} />
+                    <Ticket order={order} logoUrl={config?.logo_url ? imageUrl(config.logo_url) : ''} whatsappNumber={config?.whatsapp_number ?? ''} />
                     <p className="ticket-save-hint">خد لقطة شاشة (Screenshot) للتذكرة واحتفظ بيها في معرض صور موبايلك عشان تراجعها وقت الاستلام.</p>
                   </div>
                 )}
