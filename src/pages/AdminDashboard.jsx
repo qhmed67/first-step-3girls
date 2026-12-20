@@ -18,7 +18,7 @@ const SECTIONS = [
   { id: 'orders', label: 'الطلبات' },
   { id: 'product', label: 'المنتج' },
   { id: 'delivery', label: 'الشحن والدفع' },
-  { id: 'admins', label: 'الأدمنز' },
+  { id: 'admins', label: 'اعدادات الأدمن' },
 ]
 const SECTION_IDS = SECTIONS.map((s) => s.id)
 
@@ -300,7 +300,8 @@ export default function AdminDashboard() {
         <DeliverySection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy} />
       )}
       {section === 'admins' && (
-        <AdminsSection emails={adminEmails} selfEmail={userEmail} onChanged={loadAdminEmails} />
+        <AdminsSection emails={adminEmails} selfEmail={userEmail} onChanged={loadAdminEmails}
+          cfg={cfg} bind={bind} onSave={onSave} busy={busy} />
       )}
     </main>
   )

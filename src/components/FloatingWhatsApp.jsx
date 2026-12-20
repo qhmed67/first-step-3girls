@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { sellerWhatsApp } from '../lib/paymentAccounts'
+import { fetchConfig } from '../lib/api'
 
 function WhatsAppGlyph() {
   return (
@@ -14,8 +16,18 @@ function WhatsAppGlyph() {
  * product page; legal pages keep it at the normal corner.
  */
 export default function FloatingWhatsApp({ raised = false }) {
+  const [phone, setPhone] = useState('')
+
+  // The seller number is a dashboard setting, so read it instead of the default.
+  useEffect(() => {
+    let alive = true
+    fetchConfig().then((cfg) => { if (alive) setPhone(cfg.whatsapp_number ?? '') }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+
   return (
-    <a className={raised ? 'wa-float wa-float-raised' : 'wa-float'} href={sellerWhatsApp('مرحباً، محتاج مساعدة')}
+    <a className={raised ? 'wa-float wa-float-raised' : 'wa-float'}
+      href={sellerWhatsApp('مرحباً، محتاج مساعدة', phone)}
       target="_blank" rel="noreferrer" aria-label="تواصل معنا على واتساب">
       <span className="wa-float-icon"><WhatsAppGlyph /></span>
       <span className="wa-float-label">تواصل معنا</span>
