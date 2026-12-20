@@ -171,6 +171,8 @@ export default function AdminDashboard() {
       if (o.free_shipping === undefined && o.shipping !== undefined && !(Number(o.shipping) >= 0)) return 'بيانات عرض غير صحيحة'
     }
     if (cfg.images.length > MAX_IMAGES) return `الحد الأقصى ${MAX_IMAGES} صور`
+    const wa = (cfg.whatsapp_number ?? '').replace(/\D/g, '')
+    if (wa && (wa.length < 10 || wa.length > 15)) return 'رقم الواتساب غير صحيح'
     return ''
   }
 
