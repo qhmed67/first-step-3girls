@@ -60,7 +60,7 @@ function whatsappHref(order) {
   return sellerWhatsApp(text)
 }
 
-export default function Ticket({ order }) {
+export default function Ticket({ order, logoUrl = '' }) {
   const currency = order.currency || 'ج.م'
   const statusLabel = STATUS_LABELS[order.status] || order.status
   const waHref = whatsappHref(order)
@@ -71,7 +71,7 @@ export default function Ticket({ order }) {
       <article className="ticket-paper" data-print="ticket">
         <header className="ticket-head">
           <div className="ticket-brand">
-            <img src="/logo.webp" alt="Monly" className="ticket-logo" />
+            <img src={logoUrl || '/logo.webp'} alt="Monly" className="ticket-logo" />
             <p className="ticket-brand-sub">تذكرة طلب</p>
           </div>
           <div className="ticket-code-box">

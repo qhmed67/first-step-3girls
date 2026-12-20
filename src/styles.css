@@ -317,6 +317,13 @@ button{font-family:inherit}
 .event-list{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--secondary)}
 .export-btn{min-height:40px;border:1px solid var(--border);background:#fff;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;border-radius:6px}
 .export-btn:disabled{opacity:.4}
+.danger-btn{min-height:40px;border:1px solid #b91c1c;background:#b91c1c;color:#fff;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;border-radius:6px;transition:background-color .18s ease,transform .18s ease}
+.danger-btn:hover{background:#991b1b}
+.danger-btn:active{transform:scale(.97)}
+.danger-btn:disabled{opacity:.4;cursor:not-allowed}
+.logo-editor{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo-preview{height:44px;width:auto;max-width:120px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fff;padding:4px}
+.logo-upload{display:inline-flex;align-items:center;cursor:pointer}
 
 /* Folded ticket (admin) + My Orders accordion */
 .ticket-fold-head{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:800;font-family:'Cairo',sans-serif;color:var(--ink);cursor:pointer}

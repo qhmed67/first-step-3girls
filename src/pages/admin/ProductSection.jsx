@@ -9,7 +9,7 @@ import { computeShipping } from '../../lib/delivery'
  * inline underneath. Buying inputs stay preview-only (disabled), exactly
  * like the customer page but not editable controls.
  */
-export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUpload, onRemoveImage, filePickers }) {
+export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUpload, onRemoveImage, filePickers, onUploadLogo, onRemoveLogo }) {
   const [open, setOpen] = useState(null)
   const [photo, setPhoto] = useState(0)
   const toggle = (id) => setOpen((cur) => (cur === id ? null : id))
@@ -47,13 +47,28 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
       <div className="mirror-block">
         <EditButton id="brand" />
         <div className="mirror-brandbar">
-          <img src="/logo.webp" alt="Monly" className="brand-logo-img" />
+          <img src={cfg.logo_url ? imageUrl(cfg.logo_url) : '/logo.webp'} alt={cfg.brand} className="brand-logo-img" />
           <span>{cfg.tagline}</span>
         </div>
         {open === 'brand' && (
           <div className="edit-panel">
             <div className="field"><label htmlFor="f-tagline">سطر البراند الصغير (يظهر في الهيدر)</label>
               <input id="f-tagline" value={cfg.tagline} onChange={bind('tagline')} /></div>
+            <div className="field">
+              <label>اللوجو</label>
+              <div className="logo-editor">
+                <img src={cfg.logo_url ? imageUrl(cfg.logo_url) : '/logo.webp'} alt="" className="logo-preview" />
+                <label className="mini-btn logo-upload">
+                  تغيير اللوجو
+                  <input type="file" accept="image/*" hidden
+                    onChange={(e) => { onUploadLogo(e.target.files[0]); e.target.value = '' }} />
+                </label>
+                {cfg.logo_url && (
+                  <button type="button" className="mini-btn"
+                    onClick={() => { onRemoveLogo(); }}>رجوع للوجو الافتراضي</button>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -144,8 +159,6 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
                     <input id="f-price" type="number" min="0" value={cfg.price} onChange={bind('price')} /></div>
                   <div className="field"><label htmlFor="f-old">السعر قبل الخصم</label>
                     <input id="f-old" type="number" min="0" value={cfg.old_price ?? ''} onChange={bind('old_price')} /></div>
-                  <div className="field"><label htmlFor="f-cur">العملة</label>
-                    <input id="f-cur" value={cfg.currency} onChange={bind('currency')} /></div>
                 </div>
               </div>
             )}
