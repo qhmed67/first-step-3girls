@@ -306,7 +306,7 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
       <div className="mirror-block">
         <EditButton id="footer" />
         <div className="mirror-footer">
-          <img src="/logo.webp" alt="Monly" className="brand-logo-img" />
+          <img src={cfg.logo_url ? imageUrl(cfg.logo_url) : '/logo.webp'} alt={cfg.brand} className="brand-logo-img" />
           <p>{cfg.footer_note}</p>
         </div>
         {open === 'footer' && (

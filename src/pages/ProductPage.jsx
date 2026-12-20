@@ -115,6 +115,15 @@ export default function ProductPage() {
     })
   }, [])
 
+  // Browser tab icon follows the uploaded logo instead of staying static.
+  useEffect(() => {
+    if (!config?.logo_url) return
+    const href = imageUrl(config.logo_url)
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+      link.href = href
+    })
+  }, [config?.logo_url])
+
   useEffect(() => {
     if (cooldown <= 0) return undefined
     const timer = setTimeout(() => setCooldown((s) => s - 1), 1000)
