@@ -100,15 +100,10 @@ export default function DeliverySection({ cfg, bind, setCfg, onSave, busy }) {
         </>
       )}
 
-      <h2>واتساب البائع</h2>
-      <div className="field"><label htmlFor="f-whatsapp">رقم الواتساب (يظهر في التذكرة وأزرار المساعدة)</label>
-        <input id="f-whatsapp" dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx أو 20xxxxxxxxxx"
-          value={cfg.whatsapp_number ?? ''} onChange={bind('whatsapp_number')} /></div>
-
       <p className="cod-note">أسطر العرض مكون من والشحن والدفع تُعدَّل من تبويب المنتج — في نفس عمودَي الصفحة.</p>
 
       <button type="submit" className="cta-btn admin-save" disabled={busy}>
-        {busy ? 'جاري الحفظ…' : 'حفظ إعدادات الشحن والدفع'}
+        {busy ? 'جاري الحفظ…' : 'حفظ'}
       </button>
     </form>
   )
