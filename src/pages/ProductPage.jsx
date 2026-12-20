@@ -236,8 +236,8 @@ export default function ProductPage() {
             {config.bio && <p className="summary">{config.bio}</p>}
 
             <div className="price-row">
-              <span className="sale-price">{unitPrice} {config.currency}</span>
               {oldTotal !== null && <del className="old-price">{oldTotal} {config.currency}</del>}
+              <span className="sale-price">{unitPrice} {config.currency}</span>
               {discount > 0 && <span className="discount-pill">وفّر {discount}%</span>}
             </div>
 
