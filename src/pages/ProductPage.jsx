@@ -5,6 +5,7 @@ import Turnstile from '../components/Turnstile'
 import Ticket from '../components/Ticket'
 import { GOVERNORATES as GOVS } from '../lib/governorates'
 import { computeShipping } from '../lib/delivery'
+import { priceDisplay } from '../lib/pricing'
 import { sellerWhatsApp } from '../lib/paymentAccounts'
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
@@ -125,8 +126,9 @@ export default function ProductPage() {
   // No offers configured: the product's own price is the whole offer.
   const unitPrice = offer ? Number(offer.price) : Number(config?.price ?? 0)
   const images = useMemo(() => (config?.images ?? []).map(imageUrl).filter(Boolean), [config])
-  const oldTotal = config?.old_price ? Number(config.old_price) * (offer?.qty || 1) : 0
-  const discount = oldTotal > unitPrice && unitPrice > 0 ? Math.round((1 - unitPrice / oldTotal) * 100) : 0
+  const { old: oldTotal, percent: discount } = config
+    ? priceDisplay(config, offer)
+    : { old: null, percent: 0 }
   const shipping = config ? computeShipping(config, fields.government, offer) : 0
 
   function setField(key, value) {
@@ -235,7 +237,7 @@ export default function ProductPage() {
 
             <div className="price-row">
               <span className="sale-price">{unitPrice} {config.currency}</span>
-              {discount > 0 && <span className="old-price">{oldTotal} {config.currency}</span>}
+              {oldTotal !== null && <del className="old-price">{oldTotal} {config.currency}</del>}
               {discount > 0 && <span className="discount-pill">وفّر {discount}%</span>}
             </div>
 
@@ -389,7 +391,7 @@ export default function ProductPage() {
       <div className="sticky-bar">
         <div className="sticky-price">
           <b>{unitPrice} {config.currency}</b>
-          {discount > 0 && <del>{oldTotal} {config.currency}</del>}
+          {oldTotal !== null && <del>{oldTotal} {config.currency}</del>}
         </div>
         <a href="#checkout" className="cta-btn sticky-cta">اضغط هنا للشراء</a>
       </div>

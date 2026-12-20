@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { getSupabase, hasBackend } from '../lib/supabase'
 import { fetchConfig } from '../lib/api'
 import { adminCheck } from '../lib/adminAccess'
+import { displayCurrency } from '../lib/pricing'
 import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
 import OrdersSection from './admin/OrdersSection'
 import ProductSection from './admin/ProductSection'
@@ -188,7 +189,7 @@ export default function AdminDashboard() {
       brand: cfg.brand, tagline: cfg.tagline, kicker: cfg.kicker,
       product_name: cfg.product_name.trim(), bio: cfg.bio,
       price: Number(cfg.price), old_price: cfg.old_price === '' ? null : Number(cfg.old_price),
-      currency: cfg.currency || 'ج.م', images: cfg.images, logo_url: cfg.logo_url ?? '',
+      currency: displayCurrency(cfg.currency), images: cfg.images, logo_url: cfg.logo_url ?? '',
       offers: cfg.offers.map((o) => {
         const free = o.free_shipping === undefined ? Number(o.shipping) === 0 : !!o.free_shipping
         return {
