@@ -1,5 +1,6 @@
 import { getSupabase, getDeviceSupabase, getClientId, hasBackend } from './supabase'
 import { DEFAULT_CONFIG } from './defaultConfig'
+import { displayCurrency } from './pricing'
 
 export { hasBackend }
 
@@ -14,7 +15,7 @@ export async function fetchConfig() {
   if (error || !data) return DEFAULT_CONFIG
   // Bundled photo shows until the admin uploads real ones to storage.
   const images = data.images?.length ? data.images : DEFAULT_CONFIG.images
-  return { ...DEFAULT_CONFIG, ...data, images }
+  return { ...DEFAULT_CONFIG, ...data, images, currency: displayCurrency(data.currency) }
 }
 
 /** Local seed paths start with `/`; storage paths resolve to public URLs. */
