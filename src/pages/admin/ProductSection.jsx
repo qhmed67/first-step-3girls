@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { MAX_IMAGES } from '../../lib/defaultConfig'
 import { imageUrl } from '../../lib/api'
 import { computeShipping } from '../../lib/delivery'
+import { priceDisplay } from '../../lib/pricing'
 
 /**
  * The product tab IS the storefront page, mirrored. Every editable block
@@ -17,9 +18,7 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
   const offers = cfg.offers ?? []
   const previewOffer = offers[0]
   const previewShipping = previewOffer ? computeShipping(cfg, '', previewOffer) : 0
-  const oldTotal = previewOffer && cfg.old_price ? Number(cfg.old_price) * (previewOffer.qty || 1) : 0
-  const discount = previewOffer && oldTotal > previewOffer.price
-    ? Math.round((1 - previewOffer.price / oldTotal) * 100) : 0
+  const { current: shownPrice, old: shownOld, percent: discount } = priceDisplay(cfg, previewOffer)
 
   function EditButton({ id }) {
     return (
@@ -148,8 +147,8 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
           <div className="mirror-block">
             <EditButton id="price" />
             <div className="price-row" style={{ marginBottom: 0 }}>
-              <span className="sale-price">{previewOffer?.price ?? cfg.price} {cfg.currency}</span>
-              {discount > 0 && <span className="old-price">{oldTotal} {cfg.currency}</span>}
+              <span className="sale-price">{shownPrice} {cfg.currency}</span>
+              {shownOld !== null && <del className="old-price">{shownOld} {cfg.currency}</del>}
               {discount > 0 && <span className="discount-pill">وفّر {discount}%</span>}
             </div>
             {open === 'price' && (
@@ -157,9 +156,13 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
                 <div className="field-row">
                   <div className="field"><label htmlFor="f-price">السعر الأساسي</label>
                     <input id="f-price" type="number" min="0" value={cfg.price} onChange={bind('price')} /></div>
-                  <div className="field"><label htmlFor="f-old">السعر قبل الخصم</label>
+                  <div className="field"><label htmlFor="f-old">السعر قبل الخصم (اتركه فاضي لو مفيش خصم)</label>
                     <input id="f-old" type="number" min="0" value={cfg.old_price ?? ''} onChange={bind('old_price')} /></div>
                 </div>
+                <p className="cod-note" style={{ textAlign: 'right' }}>
+                  السعر الأساسي يظهر للعميل لما مفيش عروض. لو فيه عروض، كل عرض له سعره من بلوك «اختر العرض»،
+                  والسعر قبل الخصم يظهر مشطوبًا مع نسبة الخصم لما يكون أكبر من السعر الحالي.
+                </p>
               </div>
             )}
           </div>
