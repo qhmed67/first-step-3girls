@@ -36,18 +36,29 @@ type Zone = { label?: string; price?: number; governorates?: string[] }
 async function verifyTurnstile(token: string | null | undefined, ip: string): Promise<'ok' | 'not_configured' | 'failed'> {
   const secret = Deno.env.get('TURNSTILE_SECRET_KEY') ?? Deno.env.get('TURNSTILE_SECRET')
   if (!secret) return 'not_configured'
-  if (!token) return 'failed'
+  const value = token?.trim()
+  if (!value) return 'failed'
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ secret, response: token, remoteip: ip }),
+      body: new URLSearchParams({ secret, response: value, remoteip: ip }),
       signal: AbortSignal.timeout(10_000),
     })
-    if (!response.ok) return 'failed'
-    const result = (await response.json()) as { success?: boolean }
+    if (!response.ok) {
+      console.log('[create-order] siteverify', JSON.stringify({ success: false, errorCodes: [`http_${response.status}`] }))
+      return 'failed'
+    }
+    const result = (await response.json()) as { success?: boolean; 'error-codes'?: string[] }
+    // Log the verdict only: the token and secret never reach the logs.
+    console.log('[create-order] siteverify', JSON.stringify({
+      success: result.success === true,
+      errorCodes: result['error-codes'] ?? [],
+    }))
     return result.success === true ? 'ok' : 'failed'
-  } catch {
+  } catch (error) {
+    console.log('[create-order] siteverify', JSON.stringify({ success: false, errorCodes: ['network_error'] }))
+    console.error('[create-order] siteverify request failed', error instanceof Error ? error.message : 'unknown')
     return 'failed'
   }
 }
