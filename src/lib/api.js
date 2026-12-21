@@ -78,6 +78,21 @@ export async function fetchMyOrders() {
   return data ?? []
 }
 
+/**
+ * Runs `onChange` whenever the admin saves the product config.
+ * Realtime gives an instant signal; the caller usually reloads the page.
+ * Returns an unsubscribe function.
+ */
+export function subscribeConfigChanges(onChange) {
+  const supabase = getSupabase()
+  if (!supabase) return () => {}
+  const channel = supabase
+    .channel('product-config-changes')
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'product_config' }, () => onChange())
+    .subscribe()
+  return () => { supabase.removeChannel(channel) }
+}
+
 export function rememberOrder(order) {
   try {
     const saved = JSON.parse(localStorage.getItem('monly_my_orders') || '[]')
