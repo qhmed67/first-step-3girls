@@ -66,9 +66,11 @@ async function reply(chatId: number, text: string, keyboard?: Button[][]): Promi
   })
 }
 
-// Shared team-password gate: 5 wrong tries per user per 10 minutes.
+// Shared team-password gate: 5 wrong tries per user per 10 minutes, and a
+// global cap so rotating accounts cannot multiply the guesses.
 const ACCESS_WINDOW_MS = 10 * 60 * 1000
 const MAX_ACCESS_ATTEMPTS = 5
+const MAX_GLOBAL_ACCESS_ATTEMPTS = 20
 
 async function accessAttempts(userId: number): Promise<number> {
   const since = new Date(Date.now() - ACCESS_WINDOW_MS).toISOString()
@@ -76,6 +78,16 @@ async function accessAttempts(userId: number): Promise<number> {
     .from('rate_limits')
     .select('*', { count: 'exact', head: true })
     .eq('key', `tg-access:${userId}`)
+    .gte('window_start', since)
+  return count ?? 0
+}
+
+async function globalAccessAttempts(): Promise<number> {
+  const since = new Date(Date.now() - ACCESS_WINDOW_MS).toISOString()
+  const { count } = await admin
+    .from('rate_limits')
+    .select('*', { count: 'exact', head: true })
+    .like('key', 'tg-access:%')
     .gte('window_start', since)
   return count ?? 0
 }
@@ -366,7 +378,7 @@ Deno.serve(async (req) => {
   }
 
   const attempts = await accessAttempts(id)
-  if (attempts >= MAX_ACCESS_ATTEMPTS) {
+  if (attempts >= MAX_ACCESS_ATTEMPTS || (await globalAccessAttempts()) >= MAX_GLOBAL_ACCESS_ATTEMPTS) {
     await reply(chatId, 'محاولات كثيرة. استنى ١٠ دقايق وبعدها ابعت /start تاني.')
     return json({ ok: true })
   }

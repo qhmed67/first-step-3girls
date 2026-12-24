@@ -35,9 +35,17 @@ export function escapeHtml(value: string): string {
 }
 
 export function clientIp(req: Request): string {
+  // Cloudflare sets cf-connecting-ip itself; a client cannot forge it through CF.
+  const cfIp = req.headers.get('cf-connecting-ip')?.trim()
+  if (cfIp) return cfIp
+  // Gateways append the address they observed last. Earlier hops are
+  // client-supplied, so the first hop (the old choice) was spoofable.
   const forwarded = req.headers.get('x-forwarded-for')
-  if (forwarded) return forwarded.split(',')[0]!.trim()
-  return req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip') ?? 'unknown'
+  if (forwarded) {
+    const hops = forwarded.split(',').map((hop) => hop.trim()).filter(Boolean)
+    if (hops.length) return hops[hops.length - 1]!
+  }
+  return req.headers.get('x-real-ip')?.trim() || 'unknown'
 }
 
 export async function sha256Hex(value: string): Promise<string> {
