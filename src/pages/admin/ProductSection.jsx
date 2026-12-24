@@ -3,6 +3,7 @@ import { MAX_IMAGES } from '../../lib/defaultConfig'
 import { imageUrl } from '../../lib/api'
 import { computeShipping } from '../../lib/delivery'
 import { priceDisplay } from '../../lib/pricing'
+import ProductVideo from '../../components/ProductVideo'
 
 /**
  * The product tab IS the storefront page, mirrored. Every editable block
@@ -10,7 +11,7 @@ import { priceDisplay } from '../../lib/pricing'
  * inline underneath. Buying inputs stay preview-only (disabled), exactly
  * like the customer page but not editable controls.
  */
-export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUpload, onRemoveImage, filePickers, onUploadLogo, onRemoveLogo }) {
+export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUpload, onRemoveImage, filePickers, onUploadLogo, onRemoveLogo, onUploadVideo, onRemoveVideo, videoBusy, videoProgress, driveConfigured }) {
   const [open, setOpen] = useState(null)
   const [photo, setPhoto] = useState(0)
   const toggle = (id) => setOpen((cur) => (cur === id ? null : id))
@@ -120,8 +121,27 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
                 )}
               </div>
               <p className="cod-note">الحد الأقصى {MAX_IMAGES} صور · 20 ميجا للصورة. المحذوف يُحذف من التخزين بعد الحفظ.</p>
+              <div className="video-editor">
+                <div className="field"><label>فيديو المنتج — الخانة دي فيديو فقط، بدون صور</label></div>
+                {cfg.product_video_id && (
+                  <div className="video-editor-row">
+                    <span>يوجد فيديو مربوط بالمنتج.</span>
+                    <button type="button" className="mini-btn" onClick={onRemoveVideo} disabled={videoBusy}>إزالة الربط</button>
+                  </div>
+                )}
+                <label className="mini-btn logo-upload">
+                  {videoBusy ? `جارٍ الرفع على Drive... ${videoProgress}%` : cfg.product_video_id ? 'استبدال الفيديو من Drive' : 'رفع فيديو إلى Google Drive'}
+                  <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm" hidden
+                    disabled={!driveConfigured || videoBusy}
+                    onChange={(e) => { onUploadVideo(e.target.files[0]); e.target.value = '' }} />
+                </label>
+                <p className="cod-note">{driveConfigured
+                  ? 'يُرفع في مجلد باسم الموقع ثم اسم المنتج داخل Drive، ويُحفظ رابطه مع المنتج.'
+                  : 'Drive غير مربوط بعد: أضف VITE_GOOGLE_DRIVE_CLIENT_ID في إعدادات الاستضافة ثم أعد النشر.'}</p>
+              </div>
             </div>
           )}
+          <ProductVideo fileId={cfg.product_video_id} title={cfg.product_name} />
         </div>
 
         <div>

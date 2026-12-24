@@ -1,0 +1,199 @@
+/**
+ * Google Drive product-video uploads, from the admin browser only.
+ *
+ * No OAuth secret ever lives here: the admin grants a short-lived token
+ * through Google Identity Services for the drive.file scope (files this
+ * app creates, nothing else). The token stays in memory, never in storage.
+ * Bytes go browser -> Drive with a resumable session, never via a server.
+ */
+export const MAX_VIDEO_BYTES = 200 * 1024 * 1024
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+const FILES_URL = 'https://www.googleapis.com/drive/v3/files'
+const UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024
+
+const EXT_FAMILY = { mp4: 'mp4', m4v: 'mp4', mov: 'mov', webm: 'webm' }
+const TYPE_FAMILY = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' }
+const DRIVE_ID_RE = /^[A-Za-z0-9_-]{10,64}$/
+
+/** Only ids this app issued can go back into an embed URL or the config row. */
+export function validDriveFileId(id) {
+  return typeof id === 'string' && DRIVE_ID_RE.test(id)
+}
+
+/** Drive names are display text, never paths: separators and controls go. */
+export function sanitizeDriveName(value, fallback = '') {
+  const cleaned = String(value ?? '')
+    .replace(/[\x00-\x1f\x7f]/g, ' ')
+    .replace(/[/\\]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .trim()
+  const cut = [...cleaned].slice(0, 80).join('').trim()
+  return cut || fallback
+}
+
+function escapeQueryValue(value) {
+  return value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")
+}
+
+/**
+ * Video only, checked three ways: size cap, extension/type family must
+ * agree, and the container signature must match. A renamed image fails
+ * the signature check even with a forged video MIME type.
+ */
+export async function validateVideoFile(file) {
+  if (!file || !file.size) return { ok: false, reason: 'empty' }
+  if (file.size > MAX_VIDEO_BYTES) return { ok: false, reason: 'too_large' }
+  const ext = (file.name.split('.').pop() || '').toLowerCase()
+  const extFamily = EXT_FAMILY[ext]
+  const typeFamily = TYPE_FAMILY[file.type] || (file.type ? null : extFamily)
+  if (!extFamily || !typeFamily || extFamily !== typeFamily) return { ok: false, reason: 'not_video' }
+
+  const head = new Uint8Array(await file.slice(0, 65536).arrayBuffer())
+  const ascii = (from, to) => String.fromCharCode(...head.slice(from, to))
+  const signatureOk = extFamily === 'webm'
+    ? head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3
+    : head.length >= 8 && ascii(4, 8) === 'ftyp'
+  if (!signatureOk) return { ok: false, reason: 'bad_signature' }
+  return { ok: true }
+}
+
+function loadGisScript() {
+  if (globalThis.google?.accounts?.oauth2) return Promise.resolve()
+  const existing = document.getElementById('google-identity-script')
+  if (existing) {
+    return new Promise((resolve, reject) => {
+      existing.addEventListener('load', () => resolve(), { once: true })
+      existing.addEventListener('error', () => reject(new Error('drive_script_failed')), { once: true })
+    })
+  }
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.id = 'google-identity-script'
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.defer = true
+    script.addEventListener('load', () => resolve(), { once: true })
+    script.addEventListener('error', () => reject(new Error('drive_script_failed')), { once: true })
+    document.head.appendChild(script)
+  })
+}
+
+async function requestDriveToken(clientId) {
+  await loadGisScript()
+  return new Promise((resolve, reject) => {
+    const client = globalThis.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: DRIVE_SCOPE,
+      callback: (resp) => {
+        if (resp?.access_token) resolve(resp.access_token)
+        else reject(new Error(resp?.error || 'drive_token_failed'))
+      },
+      error_callback: (err) => reject(new Error(err?.type || 'drive_token_failed')),
+    })
+    client.requestAccessToken({ prompt: '' })
+  })
+}
+
+async function ensureFolder(token, name, parentId, fetchImpl) {
+  const auth = { Authorization: `Bearer ${token}` }
+  const searchParent = parentId ?? 'root'
+  const q = `name = '${escapeQueryValue(name)}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and '${searchParent}' in parents`
+  const listUrl = `${FILES_URL}?spaces=drive&q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=1`
+  const listRes = await fetchImpl(listUrl, { headers: auth })
+  if (!listRes.ok) throw new Error(`drive_list_failed_${listRes.status}`)
+  const found = (await listRes.json())?.files?.find((f) => validDriveFileId(f.id))
+  if (found) return found.id
+
+  const createRes = await fetchImpl(`${FILES_URL}?fields=id,name`, {
+    method: 'POST',
+    headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name,
+      mimeType: 'application/vnd.google-apps.folder',
+      ...(parentId ? { parents: [parentId] } : {}),
+    }),
+  })
+  if (!createRes.ok) throw new Error(`drive_create_folder_failed_${createRes.status}`)
+  const created = await createRes.json()
+  if (!validDriveFileId(created?.id)) throw new Error('drive_create_folder_bad_id')
+  return created.id
+}
+
+async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
+  const auth = { Authorization: `Bearer ${token}` }
+  const startRes = await fetchImpl(`${FILES_URL}?uploadType=resumable&fields=id,name,mimeType`, {
+    method: 'POST',
+    headers: {
+      ...auth,
+      'Content-Type': 'application/json',
+      'X-Upload-Content-Type': file.type || 'application/octet-stream',
+      'X-Upload-Content-Length': String(file.size),
+    },
+    body: JSON.stringify({ name: sanitizeDriveName(file.name, 'video'), parents: [folderId] }),
+  })
+  const sessionUrl = startRes.headers.get('location')
+  if (!startRes.ok || !sessionUrl) throw new Error(`drive_upload_start_failed_${startRes.status}`)
+
+  let offset = 0
+  while (offset < file.size) {
+    const end = Math.min(offset + UPLOAD_CHUNK_BYTES, file.size) - 1
+    const res = await fetchImpl(sessionUrl, {
+      method: 'PUT',
+      headers: { 'Content-Range': `bytes ${offset}-${end}/${file.size}` },
+      body: file.slice(offset, end + 1),
+    })
+    if (res.status === 308) {
+      const range = /bytes=0-(\d+)/.exec(res.headers.get('range') ?? '')
+      offset = range ? Number(range[1]) + 1 : end + 1
+      onProgress?.(Math.min(1, offset / file.size))
+      continue
+    }
+    if (res.status === 200 || res.status === 201) {
+      const created = await res.json()
+      if (!validDriveFileId(created?.id)) throw new Error('drive_upload_bad_id')
+      onProgress?.(1)
+      return created.id
+    }
+    throw new Error(`drive_upload_failed_${res.status}`)
+  }
+  throw new Error('drive_upload_incomplete')
+}
+
+/**
+ * Site folder -> product folder -> video. Without a product name the
+ * second folder is the video base name plus the upload date, so the
+ * owner can still find which product it belongs to in Drive.
+ * The file is shared anyone-with-link reader: storefront visitors are
+ * not signed in to Google, so an unshared file would never play.
+ */
+export async function uploadProductVideo(file, { clientId, siteName, productName, onProgress, fetchImpl } = {}) {
+  const doFetch = fetchImpl ?? ((...args) => globalThis.fetch(...args))
+  const token = await requestDriveToken(clientId)
+  const auth = { Authorization: `Bearer ${token}` }
+
+  const siteFolderId = await ensureFolder(token, sanitizeDriveName(siteName) || 'Monly', null, doFetch)
+  const productFolderName = sanitizeDriveName(productName) || sanitizeDriveName(
+    `${String(file.name).replace(/\.[^.]*$/, '')}-${new Date().toISOString().slice(0, 10)}`,
+    'video',
+  )
+  const productFolderId = await ensureFolder(token, productFolderName, siteFolderId, doFetch)
+  const id = await uploadResumable(token, file, productFolderId, onProgress, doFetch)
+
+  let shared = false
+  try {
+    const shareRes = await doFetch(`${FILES_URL}/${id}/permissions`, {
+      method: 'POST',
+      headers: { ...auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'reader', type: 'anyone' }),
+    })
+    shared = shareRes.status === 200 || shareRes.status === 201
+  } catch { shared = false }
+  return { id, shared }
+}
+
+/** Embed-player URL for a validated Drive file id; empty string otherwise. */
+export function driveEmbedUrl(id) {
+  return validDriveFileId(id) ? `https://drive.google.com/file/d/${id}/preview` : ''
+}

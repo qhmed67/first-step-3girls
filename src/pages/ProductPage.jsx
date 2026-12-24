@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { fetchConfig, imageUrl, createOrder, rememberOrder, hasBackend } from '../lib/api'
 import Turnstile from '../components/Turnstile'
 import Ticket from '../components/Ticket'
+import ProductVideo from '../components/ProductVideo'
 import { GOVERNORATES as GOVS } from '../lib/governorates'
 import { computeShipping } from '../lib/delivery'
 import { priceDisplay } from '../lib/pricing'
@@ -228,6 +229,7 @@ export default function ProductPage() {
                 ))}
               </div>
             )}
+            <ProductVideo fileId={config.product_video_id} title={config.product_name} />
           </section>
 
           <section className="buy">
