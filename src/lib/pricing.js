@@ -12,9 +12,9 @@ export function displayCurrency(raw) {
 /**
  * One price display rule for the storefront and the admin mirror.
  *
- * current: the selected offer's price, else the product price.
- * old:     the pre-sale price, only when it is really higher (otherwise no
- *          sale is shown at all: no strike, no percentage).
+ * current: السعر بعد الخصم — the selected offer's price, else config.price.
+ * old:     السعر (الأصلي قبل الخصم) — config.old_price, shown struck only
+ *          when it is really higher (otherwise no sale at all).
  * percent: the discount, when a sale exists.
  */
 export function priceDisplay(config, offer) {

@@ -115,15 +115,6 @@ export default function ProductPage() {
     })
   }, [])
 
-  // Browser tab icon follows the uploaded logo instead of staying static.
-  useEffect(() => {
-    if (!config?.logo_url) return
-    const href = imageUrl(config.logo_url)
-    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
-      link.href = href
-    })
-  }, [config?.logo_url])
-
   useEffect(() => {
     if (cooldown <= 0) return undefined
     const timer = setTimeout(() => setCooldown((s) => s - 1), 1000)
@@ -245,8 +236,8 @@ export default function ProductPage() {
             {config.bio && <p className="summary">{config.bio}</p>}
 
             <div className="price-row">
-              <span className="sale-price">{unitPrice} {config.currency}</span>
               {oldTotal !== null && <del className="old-price">{oldTotal} {config.currency}</del>}
+              <span className="sale-price">{unitPrice} {config.currency}</span>
               {discount > 0 && <span className="discount-pill">وفّر {discount}%</span>}
             </div>
 

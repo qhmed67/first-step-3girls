@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { sellerWhatsApp } from '../lib/paymentAccounts'
-import { fetchConfig } from '../lib/api'
+import { fetchConfig, subscribeConfigChanges } from '../lib/api'
 
 function WhatsAppGlyph() {
   return (
@@ -14,15 +14,45 @@ function WhatsAppGlyph() {
  * Floating contact pill, storefront pages only (hidden in print).
  * `raised` lifts it above the sticky price bar, which exists only on the
  * product page; legal pages keep it at the normal corner.
+ *
+ * This component is mounted on every customer page, so it also watches the
+ * product config: when the admin saves, the open page reloads itself instead
+ * of showing stale content until the customer refreshes by hand.
  */
 export default function FloatingWhatsApp({ raised = false }) {
   const [phone, setPhone] = useState('')
+  const seenUpdatedAt = useRef(null)
+  const reloading = useRef(false)
 
-  // The seller number is a dashboard setting, so read it instead of the default.
+  const forceReload = () => {
+    if (reloading.current) return
+    reloading.current = true
+    window.location.reload()
+  }
+
   useEffect(() => {
     let alive = true
-    fetchConfig().then((cfg) => { if (alive) setPhone(cfg.whatsapp_number ?? '') }).catch(() => {})
-    return () => { alive = false }
+    fetchConfig().then((cfg) => {
+      if (!alive) return
+      seenUpdatedAt.current = cfg.updated_at ?? null
+      setPhone(cfg.whatsapp_number ?? '')
+    }).catch(() => {})
+
+    const unsubscribe = subscribeConfigChanges(forceReload)
+    // Polling fallback in case the realtime socket drops: any newer saved
+    // version reloads the page within one interval.
+    const timer = setInterval(() => {
+      fetchConfig().then((cfg) => {
+        if (!alive || !cfg.updated_at) return
+        if (seenUpdatedAt.current && cfg.updated_at !== seenUpdatedAt.current) forceReload()
+      }).catch(() => {})
+    }, 15000)
+
+    return () => {
+      alive = false
+      unsubscribe()
+      clearInterval(timer)
+    }
   }, [])
 
   return (

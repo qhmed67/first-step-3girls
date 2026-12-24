@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2'
 import { z } from 'npm:zod@^4'
 import { corsHeaders } from '../_shared/cors.ts'
-import { clientIp, json, randomOrderCode, randomToken, sha256Hex } from '../_shared/http.ts'
+import { clientIp, json, randomOrderCode, sha256Hex } from '../_shared/http.ts'
 import { notifyNewOrder } from '../_shared/telegram.ts'
 
 const admin = createClient(
@@ -11,6 +11,27 @@ const admin = createClient(
 )
 
 const uuid = z.string().uuid()
+
+/**
+ * Hostnames a Turnstile token may be minted on. TURNSTILE_ALLOWED_HOSTNAMES
+ * wins; otherwise the CORS origins; otherwise the production domains.
+ * Localhost is never a default: anyone can mint a token on their own
+ * machine with the public sitekey and replay it here.
+ */
+function turnstileAllowedHosts(): Set<string> {
+  const configured = (Deno.env.get('TURNSTILE_ALLOWED_HOSTNAMES') ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean)
+  if (configured.length) return new Set(configured)
+  const hosts = new Set<string>()
+  for (const origin of (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',')) {
+    try { hosts.add(new URL(origin.trim()).hostname.toLowerCase()) } catch { /* skip junk origin */ }
+  }
+  hosts.add('monly-eg.vercel.app')
+  hosts.add('first-step-3girls.vercel.app')
+  return hosts
+}
 
 const bodySchema = z.object({
   customer: z.object({
@@ -36,18 +57,33 @@ type Zone = { label?: string; price?: number; governorates?: string[] }
 async function verifyTurnstile(token: string | null | undefined, ip: string): Promise<'ok' | 'not_configured' | 'failed'> {
   const secret = Deno.env.get('TURNSTILE_SECRET_KEY') ?? Deno.env.get('TURNSTILE_SECRET')
   if (!secret) return 'not_configured'
-  if (!token) return 'failed'
+  const value = token?.trim()
+  if (!value) return 'failed'
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ secret, response: token, remoteip: ip }),
+      body: new URLSearchParams({ secret, response: value, remoteip: ip }),
       signal: AbortSignal.timeout(10_000),
     })
-    if (!response.ok) return 'failed'
-    const result = (await response.json()) as { success?: boolean }
-    return result.success === true ? 'ok' : 'failed'
-  } catch {
+    if (!response.ok) {
+      console.log('[create-order] siteverify', JSON.stringify({ success: false, errorCodes: [`http_${response.status}`] }))
+      return 'failed'
+    }
+    const result = (await response.json()) as { success?: boolean; hostname?: string; 'error-codes'?: string[] }
+    // Log the verdict only: the token and secret never reach the logs.
+    console.log('[create-order] siteverify', JSON.stringify({
+      success: result.success === true,
+      errorCodes: result['error-codes'] ?? [],
+    }))
+    if (result.success !== true) return 'failed'
+    // siteverify only proves the token is valid for this sitekey. A token
+    // solved on another hostname (the sitekey is public) must not replay.
+    const hostname = (result.hostname ?? '').toLowerCase()
+    return turnstileAllowedHosts().has(hostname) ? 'ok' : 'failed'
+  } catch (error) {
+    console.log('[create-order] siteverify', JSON.stringify({ success: false, errorCodes: ['network_error'] }))
+    console.error('[create-order] siteverify request failed', error instanceof Error ? error.message : 'unknown')
     return 'failed'
   }
 }
@@ -196,7 +232,6 @@ Deno.serve(async (req) => {
 
     const row = {
       code: `MO-${randomOrderCode()}`,
-      public_token: randomToken(),
       idempotency_key: body.idempotency_key,
       client_id: body.client_id ?? null,
       customer_name: body.customer.name,
@@ -225,13 +260,18 @@ Deno.serve(async (req) => {
 
     if (insertError) {
       // Lost idempotent retry: return the original order instead of a duplicate.
+      // The key alone proves nothing: replay only to the same phone, and to
+      // the same device when the original order recorded one.
       if (insertError.code === '23505') {
         const { data: existing } = await admin
           .from('orders')
           .select('*')
           .eq('idempotency_key', body.idempotency_key)
           .maybeSingle()
-        if (existing) return json(orderResponse(existing, false), 200, cors)
+        const samePhone = existing?.phone_hash === phoneHash
+        const sameDevice = !existing?.client_id || existing.client_id === (body.client_id ?? null)
+        if (existing && samePhone && sameDevice) return json(orderResponse(existing, false), 200, cors)
+        if (existing) return json({ error: 'idempotency_conflict' }, 409, cors)
       }
       console.error('[create-order] insert failed')
       return json({ error: 'server_error' }, 500, cors)
