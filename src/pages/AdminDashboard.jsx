@@ -291,7 +291,9 @@ export default function AdminDashboard() {
       updated_at: new Date().toISOString(),
     }
     const { error } = await supabase.from('product_config').update(payload).eq('id', 1)
-    if (error) { setBusy(false); setErr('فشل حفظ التعديلات'); return }
+    // Surface the real database message (check violations, RLS) instead of
+    // a generic failure that hides the cause from the admin.
+    if (error) { setBusy(false); setErr(`فشل حفظ التعديلات: ${error.message}`); return }
     // Old photos leave storage only after the new config is live (free-tier hygiene).
     const removed = [...removedPaths.current]
     if (removed.length) {
