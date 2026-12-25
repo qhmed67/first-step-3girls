@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { fetchConfig, imageUrl, createOrder, rememberOrder, hasBackend } from '../lib/api'
 import Turnstile from '../components/Turnstile'
 import Ticket from '../components/Ticket'
-import ProductVideo from '../components/ProductVideo'
+import VideoModal from '../components/VideoModal'
 import { GOVERNORATES as GOVS } from '../lib/governorates'
 import { computeShipping } from '../lib/delivery'
 import { priceDisplay } from '../lib/pricing'
@@ -107,6 +107,7 @@ export default function ProductPage() {
   const [cooldown, setCooldown] = useState(0)
   const [error, setError] = useState('')
   const [created, setCreated] = useState(null)
+  const [videoOpen, setVideoOpen] = useState(false)
   const idempotencyKey = useRef(crypto.randomUUID())
 
   useEffect(() => {
@@ -127,6 +128,7 @@ export default function ProductPage() {
   // No offers configured: the product's own price is the whole offer.
   const unitPrice = offer ? Number(offer.price) : Number(config?.price ?? 0)
   const images = useMemo(() => (config?.images ?? []).map(imageUrl).filter(Boolean), [config])
+  const hasVideo = Boolean(config?.product_video_id || config?.product_youtube_id)
   const { old: oldTotal, percent: discount } = config
     ? priceDisplay(config, offer)
     : { old: null, percent: 0 }
@@ -214,7 +216,7 @@ export default function ProductPage() {
               {images.length > 0 && <img key={photo} src={images[photo]} alt={config.product_name} />}
               {discount > 0 && <span className="photo-badge">خصم {discount}%</span>}
             </div>
-            {images.length > 1 && (
+            {hasVideo && (
               <div className="thumbs">
                 {images.map((src, i) => (
                   <button
@@ -227,9 +229,19 @@ export default function ProductPage() {
                     <img src={src} alt="" />
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className="thumb thumb-video"
+                  onClick={() => setVideoOpen(true)}
+                  aria-label="شاهد الفيديو"
+                >
+                  <span className="thumb-video-play" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  </span>
+                  <span className="thumb-video-label">شاهد الفيديو</span>
+                </button>
               </div>
             )}
-            <ProductVideo fileId={config.product_video_id} youtubeId={config.product_youtube_id} width={config.product_video_width} height={config.product_video_height} title={config.product_name} />
           </section>
 
           <section className="buy">
@@ -389,6 +401,16 @@ export default function ProductPage() {
           </p>
         </div>
       </footer>
+
+      <VideoModal
+        open={videoOpen}
+        onClose={() => setVideoOpen(false)}
+        fileId={config.product_video_id}
+        youtubeId={config.product_youtube_id}
+        width={config.product_video_width}
+        height={config.product_video_height}
+        title={config.product_name}
+      />
 
       <div className="sticky-bar">
         <div className="sticky-price">

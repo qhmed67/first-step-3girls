@@ -124,36 +124,56 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
               </div>
               <p className="cod-note">الحد الأقصى {MAX_IMAGES} صور · 20 ميجا للصورة. المحذوف يُحذف من التخزين بعد الحفظ.</p>
               <div className="video-editor">
-                <div className="field"><label>فيديو المنتج — الخانة دي فيديو فقط، بدون صور</label></div>
-                {(cfg.product_video_id || cfg.product_youtube_id) && (
-                  <div className="video-editor-row">
-                    <span>يوجد فيديو مربوط بالمنتج.</span>
-                    <button type="button" className="mini-btn" onClick={onRemoveVideo} disabled={videoBusy}>إزالة الربط</button>
-                  </div>
-                )}
-                <label className="mini-btn logo-upload">
-                  {videoBusy ? `جارٍ الرفع على Drive... ${videoProgress}%` : (cfg.product_video_id || cfg.product_youtube_id) ? 'استبدال الفيديو من Drive' : 'رفع فيديو إلى Google Drive'}
-                  <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm" hidden
-                    disabled={!driveConfigured || videoBusy}
-                    onChange={(e) => { onUploadVideo(e.target.files[0]); e.target.value = '' }} />
-                </label>
+                <div className="video-editor-head">
+                  <strong>فيديو المنتج</strong>
+                  {(cfg.product_video_id || cfg.product_youtube_id) && (
+                    <span className="video-linked-pill">فيديو مربوط ✓</span>
+                  )}
+                </div>
+
+                <div className="video-actions">
+                  <label className="cta-btn secondary video-upload-btn">
+                    {videoBusy
+                      ? `جارٍ الرفع... ${videoProgress}%`
+                      : (cfg.product_video_id || cfg.product_youtube_id) ? 'استبدال الفيديو' : 'رفع فيديو من الجهاز'}
+                    <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm" hidden
+                      disabled={!driveConfigured || videoBusy}
+                      onChange={(e) => { onUploadVideo(e.target.files[0]); e.target.value = '' }} />
+                  </label>
+                  {(cfg.product_video_id || cfg.product_youtube_id) && (
+                    <button type="button" className="mini-btn video-remove-btn" onClick={onRemoveVideo} disabled={videoBusy}>إزالة الفيديو</button>
+                  )}
+                </div>
+
                 {videoBusy && (
                   <>
                     <progress className="video-progress" value={videoProgress} max={100} aria-label="تقدّم رفع الفيديو" />
                     <p className="cod-note" role="status">جارٍ الرفع إلى Google Drive... {videoProgress}% — لا تقفل الصفحة حتى يكتمل.</p>
                   </>
                 )}
-                <div className="field"><label>أو أضف فيديو من يوتيوب</label>
-                  <input dir="ltr" value={youtubeUrl} placeholder="https://www.youtube.com/watch?v=... أو معرف الفيديو"
-                    onChange={(e) => setYoutubeUrl(e.target.value)} />
-                </div>
-                <div className="video-editor-row">
-                  <button type="button" className="mini-btn" aria-pressed={ytOrientation === 'landscape'} onClick={() => setYtOrientation('landscape')}>أفقي 16:9</button>
-                  <button type="button" className="mini-btn" aria-pressed={ytOrientation === 'portrait'} onClick={() => setYtOrientation('portrait')}>عمودي 9:16</button>
-                  <button type="button" className="mini-btn" onClick={() => onAddYouTube(youtubeUrl, ytOrientation)}>إضافة من يوتيوب</button>
-                </div>
+
+                <details className="video-yt">
+                  <summary>أو أضف فيديو من يوتيوب</summary>
+                  <div className="field"><label htmlFor="f-yt-url">رابط الفيديو أو معرفه</label>
+                    <input id="f-yt-url" dir="ltr" value={youtubeUrl} placeholder="https://www.youtube.com/watch?v=..."
+                      onChange={(e) => setYoutubeUrl(e.target.value)} />
+                  </div>
+                  <div className="video-editor-row">
+                    <div className="seg-control" role="radiogroup" aria-label="شكل الفيديو">
+                      <button type="button" role="radio" aria-checked={ytOrientation === 'landscape'}
+                        className={ytOrientation === 'landscape' ? 'seg active' : 'seg'}
+                        onClick={() => setYtOrientation('landscape')}>أفقي 16:9</button>
+                      <button type="button" role="radio" aria-checked={ytOrientation === 'portrait'}
+                        className={ytOrientation === 'portrait' ? 'seg active' : 'seg'}
+                        onClick={() => setYtOrientation('portrait')}>عمودي 9:16</button>
+                    </div>
+                    <button type="button" className="cta-btn secondary video-yt-add" disabled={!youtubeUrl.trim()}
+                      onClick={() => onAddYouTube(youtubeUrl, ytOrientation)}>إضافة</button>
+                  </div>
+                </details>
+
                 <p className="cod-note">{driveConfigured
-                  ? 'يُرفع في مجلد باسم الموقع ثم اسم المنتج داخل Drive، ويُحفظ رابطه مع المنتج.'
+                  ? 'أبعاد فيديو الـ Drive تُقاس تلقائيًا عند الرفع.'
                   : 'Drive غير مربوط بعد: أضف VITE_GOOGLE_DRIVE_CLIENT_ID في إعدادات الاستضافة ثم أعد النشر.'}</p>
               </div>
             </div>

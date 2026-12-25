@@ -23,7 +23,7 @@ const PROXY_BASE = '/api/video'
  * Files saved before dimensions were stored take their shape from the
  * poster frame's pixels.
  */
-export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, height = 0, title = '' }) {
+export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, height = 0, title = '', fit = 'contain' }) {
   // Same-origin poster from the proxy (the lh3 address is ORB-blocked
   // in Chrome sometimes), so the box still follows the video shape.
   const poster = fileId ? `${PROXY_BASE}/${fileId}` : ''
@@ -43,6 +43,9 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
     aspectRatio: `${effWidth || 16} / ${effHeight || 9}`,
     width: ratio < 1 ? `min(100%, calc(78vh * ${ratio}))` : '100%',
     marginInline: 'auto',
+    // Inside the modal the box fills the viewport height instead of the
+    // 78vh page heuristic, so tall clips stay big without page scroll.
+    ...(fit === 'cover' ? { width: 'auto', height: 'min(88vh, 100%)', maxWidth: '100%' } : {}),
   }
 
   // Own the <video> node imperatively so Plyr reparenting it never fights
