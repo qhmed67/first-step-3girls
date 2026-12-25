@@ -6,6 +6,7 @@ import { adminCheck } from '../lib/adminAccess'
 import { displayCurrency } from '../lib/pricing'
 import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
 import { lightCompress } from '../lib/imagePrep'
+import ImageCropperModal from '../components/ImageCropperModal'
 import { uploadProductVideo, validateVideoFile, validDriveFileId, validYouTubeId, validVideoDimensions, parseYouTubeId, preloadGoogleIdentity, startDriveTokenRequest } from '../lib/drive'
 
 const DRIVE_CLIENT_ID = import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID
@@ -55,6 +56,9 @@ export default function AdminDashboard() {
   const [videoProgress, setVideoProgress] = useState(0)
   const removedPaths = useRef(new Set())
   const filePickers = useRef({})
+  // Pending crop: { file, kind: 'photo' | 'logo', replaceIndex }. The image
+  // never reaches storage until the admin confirms inside the cropper.
+  const [cropRequest, setCropRequest] = useState(null)
 
   async function loadAdminEmails() {
     const supabase = getSupabase()
@@ -121,15 +125,23 @@ export default function AdminDashboard() {
 
   const bind = (key) => (e) => setCfg((c) => ({ ...c, [key]: e.target.value }))
 
-  async function uploadImage(file, replaceIndex) {
-    setErr(''); setMsg('')
+  // Gate the pick, then hand it to the cropper. Nothing uploads until
+  // the admin confirms the crop, so the wrong version never goes up.
+  function requestCrop(file, kind, replaceIndex) {
     if (!file) return
     if (!file.type.startsWith('image/')) { setErr('الملف ليس صورة'); return }
     if (file.size > MAX_IMAGE_BYTES) { setErr('حجم الصورة يتجاوز الحد الأقصى 20 ميجا'); return }
-    if (replaceIndex === null && cfg.images.length >= MAX_IMAGES) {
+    if (kind === 'photo' && replaceIndex === null && cfg.images.length >= MAX_IMAGES) {
       setErr(`الحد الأقصى ${MAX_IMAGES} صور. استبدل صورة أو احذف واحدة أولًا`)
       return
     }
+    setErr(''); setMsg('')
+    setCropRequest({ file, kind, replaceIndex: replaceIndex ?? null })
+  }
+
+  async function uploadImage(file, replaceIndex) {
+    setErr(''); setMsg('')
+    if (!file) return
     // Light prep: only shrinks oversized photos or when the re-encode is
     // genuinely smaller; otherwise the original bytes go up untouched.
     const prepared = await lightCompress(file)
@@ -152,8 +164,6 @@ export default function AdminDashboard() {
   async function uploadLogo(file) {
     setErr(''); setMsg('')
     if (!file) return
-    if (!file.type.startsWith('image/')) { setErr('الملف ليس صورة'); return }
-    if (file.size > MAX_IMAGE_BYTES) { setErr('حجم الصورة يتجاوز الحد الأقصى 20 ميجا'); return }
     const prepared = await lightCompress(file)
     const supabase = getSupabase()
     const path = `logo/${crypto.randomUUID()}.${extOf(prepared)}`
@@ -291,7 +301,9 @@ export default function AdminDashboard() {
       updated_at: new Date().toISOString(),
     }
     const { error } = await supabase.from('product_config').update(payload).eq('id', 1)
-    if (error) { setBusy(false); setErr('فشل حفظ التعديلات'); return }
+    // Surface the real database message (check violations, RLS) instead of
+    // a generic failure that hides the cause from the admin.
+    if (error) { setBusy(false); setErr(`فشل حفظ التعديلات: ${error.message}`); return }
     // Old photos leave storage only after the new config is live (free-tier hygiene).
     const removed = [...removedPaths.current]
     if (removed.length) {
@@ -368,10 +380,25 @@ export default function AdminDashboard() {
         <OrdersSection orders={orders} onStatusChange={changeStatus} onRefresh={loadOrders}
           onDeleteAll={deleteAllOrders} />
       )}
+      {cropRequest && (
+        <ImageCropperModal
+          open
+          file={cropRequest.file}
+          onCancel={() => setCropRequest(null)}
+          onConfirm={async (prepared) => {
+            const { kind, replaceIndex } = cropRequest
+            setCropRequest(null)
+            if (kind === 'logo') await uploadLogo(prepared)
+            else await uploadImage(prepared, replaceIndex)
+          }}
+        />
+      )}
       {section === 'product' && (
         <ProductSection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy}
-          onUpload={uploadImage} onRemoveImage={removeImage} filePickers={filePickers}
-          onUploadLogo={uploadLogo} onRemoveLogo={removeLogo}
+          onUpload={(file, replaceIndex) => requestCrop(file, 'photo', replaceIndex)}
+          onUploadLogo={(file) => requestCrop(file, 'logo', null)}
+          onRemoveImage={removeImage} filePickers={filePickers}
+          onRemoveLogo={removeLogo}
           onUploadVideo={onVideoFile} onAddYouTube={addYouTube} onRemoveVideo={removeVideo} videoBusy={videoBusy}
           videoProgress={videoProgress} driveConfigured={Boolean(DRIVE_CLIENT_ID)} />
       )}
