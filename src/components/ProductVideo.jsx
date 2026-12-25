@@ -1,29 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import 'plyr/dist/plyr.css'
-import { driveEmbedUrl, driveMediaUrls, drivePosterUrl, youtubeEmbedUrl, validVideoDimensions } from '../lib/drive'
+import { driveEmbedUrl, driveMediaUrls, youtubeEmbedUrl, validVideoDimensions } from '../lib/drive'
 
-const PROXY_BASE = (import.meta.env.VITE_VIDEO_PROXY_URL ?? '').replace(/\/$/, '')
 const DRIVE_API_KEY = import.meta.env.VITE_GOOGLE_DRIVE_API_KEY ?? ''
+// Same-origin media proxy (api/video/[id].js). The lh3 poster frame is
+// unreliable in Chrome (ORB can block it), so the player uses the proxy
+// for both the video and its poster frame.
+const PROXY_BASE = '/api/video'
 
 /**
  * Product video in every shape the source can be: a Drive file plays in
- * our own responsive player through the video proxy (worker/), a
- * YouTube id in the nocookie embed. The box follows the stored pixel
- * dimensions, so portrait clips (Shorts) stay portrait.
+ * our own responsive player through the same-origin /api/video proxy
+ * (api/video/[id].js on Vercel, which strips Drive's attachment
+ * disposition and hides the API key), a YouTube id in the nocookie
+ * embed. The box follows the stored pixel dimensions, so portrait
+ * clips (Shorts) stay portrait.
  *
- * Drive's uc download response carries Content-Disposition: attachment
- * (verified live), which browsers refuse in a media element. The API
- * alt=media endpoint serves inline instead (kinetech direct tier); the
- * proxy hides the key server-side. Without either, the Drive preview
- * iframe is the fallback inside the same box.
+ * Source order: the same-origin proxy, then the browser-keyed Drive
+ * API media URL when no proxy is deployed. When Drive refuses media
+ * entirely (403 / ORB), the Drive preview iframe is the fallback in
+ * the same box.
  * Files saved before dimensions were stored take their shape from the
  * poster frame's pixels.
  */
 export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, height = 0, title = '' }) {
-  const poster = drivePosterUrl(fileId)
+  // Same-origin poster from the proxy (the lh3 address is ORB-blocked
+  // in Chrome sometimes), so the box still follows the video shape.
+  const poster = fileId ? `${PROXY_BASE}/${fileId}` : ''
   const embedSrc = driveEmbedUrl(fileId)
   const ytSrc = youtubeEmbedUrl(youtubeId)
-  const nativeSrc = PROXY_BASE ? `${PROXY_BASE}/${fileId}` : driveMediaUrls(fileId, DRIVE_API_KEY)[0]
+  const nativeSrc = driveMediaUrls(fileId, DRIVE_API_KEY)[0] ?? ''
   const mountRef = useRef(null)
   const [useIframe, setUseIframe] = useState(false)
   const [probed, setProbed] = useState({ width: 0, height: 0 })
@@ -40,8 +46,10 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   }
 
   // Own the <video> node imperatively so Plyr reparenting it never fights
-  // React reconciliation (removeChild crash). When Drive refuses media
-  // (e.g. 403 automated queries / ORB), fall back to the preview iframe.
+  // React reconciliation (removeChild crash). Source order: the
+  // same-origin /api/video proxy first, then the browser-keyed Drive API
+  // media URL. When every source fails (403 / ORB), fall back to the
+  // preview iframe.
   useEffect(() => {
     setUseIframe(false)
     const host = mountRef.current
@@ -49,14 +57,27 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
 
     let cancelled = false
     let player = null
+    const sources = driveMediaUrls(fileId, DRIVE_API_KEY)
     const video = document.createElement('video')
-    video.src = nativeSrc
-    if (poster) video.poster = poster
+    // The <video> poster is a JPEG frame, so ask the proxy for the image
+    // variant (?poster=1); the bare path serves video bytes.
+    if (poster) video.poster = `${poster}?poster=1`
     video.playsInline = true
     video.preload = 'metadata'
+    // Set src after listeners: a cached error must not fire first.
+    video.src = sources[0]
 
     const onError = () => {
       if (cancelled) return
+      // One retry on the next source before giving up on the player.
+      const idx = sources.indexOf(video.src)
+      const next = idx >= 0 ? sources[idx + 1] : undefined
+      if (next) {
+        try { video.pause() } catch {}
+        video.src = next
+        video.load()
+        return
+      }
       try { video.pause() } catch {}
       setUseIframe(true)
     }
@@ -82,14 +103,14 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
       } catch {}
       host.replaceChildren()
     }
-  }, [ytSrc, nativeSrc, poster])
+  }, [fileId, ytSrc, nativeSrc, poster])
 
   useEffect(() => {
     setProbed({ width: 0, height: 0 })
     if (stored || !poster) return undefined
     const img = new Image()
     img.onload = () => setProbed({ width: img.naturalWidth || 0, height: img.naturalHeight || 0 })
-    img.src = poster
+    img.src = `${poster}?poster=1`
     return () => { img.onload = null }
   }, [poster, stored])
 

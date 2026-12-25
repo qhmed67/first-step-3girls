@@ -302,17 +302,24 @@ export async function uploadProductVideo(file, { clientId, tokenPromise, siteNam
 }
 
 /**
- * Direct media URL for our own player (never the Drive iframe page):
- * the Drive API media download with a referrer-restricted browser key.
- * That endpoint serves the file inline (proven by kinetech's direct
- * tier), unlike uc?export=download which sends attachment disposition
- * and browsers refuse in a media element. The lh3 address for a video
- * file serves a JPEG poster frame instead, so it is poster-only.
+ * Direct media URLs for our own player (never the Drive iframe page),
+ * in priority order. First is the same-origin /api/video proxy
+ * (api/video/[id].js): it strips the Content-Disposition: attachment
+ * Drive sends, which no browser plays in a <video> element, and hides
+ * the API key server-side. Second is the browser-keyed Drive API media
+ * endpoint, kept only as a last resort: it answers 403 "automated
+ * queries" for browser traffic, which Chrome blocks with ORB. The lh3
+ * address for a video file serves a JPEG poster frame instead, so it
+ * is poster-only.
  */
 export function driveMediaUrls(id, apiKey) {
+  if (!validDriveFileId(id)) return []
+  const urls = [`/api/video/${id}`]
   const key = String(apiKey ?? '').trim()
-  if (!validDriveFileId(id) || !key) return []
-  return [`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(key)}&supportsAllDrives=true`]
+  if (key) {
+    urls.push(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(key)}&supportsAllDrives=true`)
+  }
+  return urls
 }
 
 /** Drive's own preview player URL; only a fallback when no proxy is set. */
