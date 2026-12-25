@@ -13,14 +13,18 @@ const FRAME_ASPECT = 4 / 5
 const MAX_W = 360
 const MAX_H = 450
 
-function loadBitmap(file) {
-  if (typeof createImageBitmap === 'function') return createImageBitmap(file)
+/**
+ * Decode through an <img> element so the browser applies EXIF orientation.
+ * Phone photos carry an orientation flag; sampling a raw bitmap reads the
+ * un-rotated pixels and crops a different region than the preview shows.
+ */
+function loadDecoded(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img) }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')) }
-    img.src = url
+    const el = new Image()
+    el.onload = () => resolve({ el, url })
+    el.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')) }
+    el.src = url
   })
 }
 
@@ -38,7 +42,7 @@ function fitScale(imgW, imgH, box) {
 }
 
 export default function ImageCropperModal({ open, file, onCancel, onConfirm }) {
-  const [img, setImg] = useState(null) // { bitmap, w, h, url, scale }
+  const [img, setImg] = useState(null) // { el, w, h, url, scale }
   const [error, setError] = useState('')
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [confirming, setConfirming] = useState(false)
@@ -51,13 +55,13 @@ export default function ImageCropperModal({ open, file, onCancel, onConfirm }) {
     let alive = true
     setImg(null); setError(''); setConfirming(false)
     setOffset({ x: 0, y: 0 })
-    loadBitmap(file).then((bitmap) => {
-      if (!alive) { if (typeof bitmap.close === 'function') bitmap.close(); return }
-      const w = bitmap.width || 0
-      const h = bitmap.height || 0
+    loadDecoded(file).then(({ el, url }) => {
+      if (!alive) return
+      const w = el.naturalWidth || 0
+      const h = el.naturalHeight || 0
       if (!w || !h) { setError('تعذر قراءة أبعاد الصورة'); return }
-      // Set the scale in the same update as the image: no 100% first paint.
-      setImg({ bitmap, w, h, url: URL.createObjectURL(file), scale: fitScale(w, h, box) })
+      // Scale is set in the same update as the image: no oversized first paint.
+      setImg({ el, w, h, url, scale: fitScale(w, h, box) })
     }).catch(() => { if (alive) setError('تعذر فتح الصورة') })
     return () => { alive = false }
   }, [open, file]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,14 +112,19 @@ export default function ImageCropperModal({ open, file, onCancel, onConfirm }) {
     if (!img || confirming) return
     setConfirming(true)
     try {
-      // Crop region in natural image pixels.
+      // Crop region in natural image pixels. The preview centers the image
+      // at left:50% + translate(-50% + offset), so the frame's left edge
+      // maps to ((dw - box.w)/2 - offset.x) / scale. (An earlier version
+      // flipped this sign and always cropped from the left/top edge.)
       const dw = img.w * img.scale
       const dh = img.h * img.scale
-      const srcX = Math.max(0, (box.w - dw) / 2 - offset.x) / img.scale
-      const srcY = Math.max(0, (box.h - dh) / 2 - offset.y) / img.scale
+      let srcX = ((dw - box.w) / 2 - offset.x) / img.scale
+      let srcY = ((dh - box.h) / 2 - offset.y) / img.scale
       let srcW = Math.min(img.w, box.w / img.scale)
       let srcH = Math.min(img.h, box.h / img.scale)
-      // Never sample outside the image.
+      // Safety clamps: offset is already constrained to cover the frame.
+      if (srcX < 0) srcX = 0
+      if (srcY < 0) srcY = 0
       if (srcX + srcW > img.w) srcW = img.w - srcX
       if (srcY + srcH > img.h) srcH = img.h - srcY
 
@@ -124,7 +133,9 @@ export default function ImageCropperModal({ open, file, onCancel, onConfirm }) {
       canvas.height = Math.max(1, Math.round(srcH))
       const ctx = canvas.getContext('2d')
       if (!ctx) throw new Error('canvas')
-      ctx.drawImage(img.bitmap, srcX, srcY, srcW, srcH, 0, 0, canvas.width, canvas.height)
+      // Sample the same decoded element the preview shows, so EXIF
+      // orientation can't make the crop differ from what was arranged.
+      ctx.drawImage(img.el, srcX, srcY, srcW, srcH, 0, 0, canvas.width, canvas.height)
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
       if (!blob) throw new Error('encode')
       const base = file.name.replace(/\.[^.]*$/, '') || 'photo'
