@@ -13,6 +13,9 @@ export const MAX_VIDEO_BYTES = 200 * 1024 * 1024
 // admin's free choice in the Google popup.
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file email'
 const FILES_URL = 'https://www.googleapis.com/drive/v3/files'
+// Resumable sessions start at the upload endpoint; the plain files
+// endpoint treats the same POST as a metadata-only create (200, no session).
+const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files'
 const UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024
 
 const EXT_FAMILY = { mp4: 'mp4', m4v: 'mp4', mov: 'mov', webm: 'webm' }
@@ -163,7 +166,7 @@ async function ensureFolder(token, name, parentId, fetchImpl) {
 
 async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
   const auth = { Authorization: `Bearer ${token}` }
-  const startRes = await fetchImpl(`${FILES_URL}?uploadType=resumable&fields=id,name,mimeType`, {
+  const startRes = await fetchImpl(`${UPLOAD_URL}?uploadType=resumable&fields=id,name,mimeType`, {
     method: 'POST',
     headers: {
       ...auth,
