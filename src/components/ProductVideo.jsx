@@ -151,10 +151,6 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
           loading="lazy"
           allowFullScreen
           allow="encrypted-media; picture-in-picture"
-          // no-referrer makes YouTube's player reject the embed with
-          // Error 153 ("Video player configuration error"): it requires a
-          // referrer. Send the site origin only.
-          referrerPolicy="strict-origin-when-cross-origin"
         />
       </div>
     )
@@ -180,8 +176,6 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
           loading="lazy"
           allowFullScreen
           allow="encrypted-media; picture-in-picture"
-          // See the YouTube branch: a referrer is required for playback.
-          referrerPolicy="strict-origin-when-cross-origin"
         />
       )}
     </div>
