@@ -3,6 +3,7 @@ import { MAX_IMAGES } from '../../lib/defaultConfig'
 import { imageUrl } from '../../lib/api'
 import { computeShipping } from '../../lib/delivery'
 import { priceDisplay } from '../../lib/pricing'
+import ProductVideo from '../../components/ProductVideo'
 
 /**
  * The product tab IS the storefront page, mirrored. Every editable block
@@ -10,8 +11,10 @@ import { priceDisplay } from '../../lib/pricing'
  * inline underneath. Buying inputs stay preview-only (disabled), exactly
  * like the customer page but not editable controls.
  */
-export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUpload, onRemoveImage, filePickers, onUploadLogo, onRemoveLogo }) {
+export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUpload, onRemoveImage, filePickers, onUploadLogo, onRemoveLogo, onUploadVideo, onAddYouTube, onRemoveVideo, videoBusy, videoProgress, driveConfigured }) {
   const [open, setOpen] = useState(null)
+  const [youtubeUrl, setYoutubeUrl] = useState('')
+  const [ytOrientation, setYtOrientation] = useState('landscape')
   const [photo, setPhoto] = useState(0)
   const toggle = (id) => setOpen((cur) => (cur === id ? null : id))
   const activePhoto = Math.min(photo, Math.max(0, (cfg.images?.length ?? 1) - 1))
@@ -120,8 +123,62 @@ export default function ProductSection({ cfg, bind, setCfg, onSave, busy, onUplo
                 )}
               </div>
               <p className="cod-note">الحد الأقصى {MAX_IMAGES} صور · 20 ميجا للصورة. المحذوف يُحذف من التخزين بعد الحفظ.</p>
+              <div className="video-editor">
+                <div className="video-editor-head">
+                  <strong>فيديو المنتج</strong>
+                  {(cfg.product_video_id || cfg.product_youtube_id) && (
+                    <span className="video-linked-pill">فيديو مربوط ✓</span>
+                  )}
+                </div>
+
+                <div className="video-actions">
+                  <label className="cta-btn secondary video-upload-btn">
+                    {videoBusy
+                      ? `جارٍ الرفع... ${videoProgress}%`
+                      : (cfg.product_video_id || cfg.product_youtube_id) ? 'استبدال الفيديو' : 'رفع فيديو من الجهاز'}
+                    <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm" hidden
+                      disabled={!driveConfigured || videoBusy}
+                      onChange={(e) => { onUploadVideo(e.target.files[0]); e.target.value = '' }} />
+                  </label>
+                  {(cfg.product_video_id || cfg.product_youtube_id) && (
+                    <button type="button" className="mini-btn video-remove-btn" onClick={onRemoveVideo} disabled={videoBusy}>إزالة الفيديو</button>
+                  )}
+                </div>
+
+                {videoBusy && (
+                  <>
+                    <progress className="video-progress" value={videoProgress} max={100} aria-label="تقدّم رفع الفيديو" />
+                    <p className="cod-note" role="status">جارٍ الرفع إلى Google Drive... {videoProgress}% — لا تقفل الصفحة حتى يكتمل.</p>
+                  </>
+                )}
+
+                <details className="video-yt">
+                  <summary>أو أضف فيديو من يوتيوب</summary>
+                  <div className="field"><label htmlFor="f-yt-url">رابط الفيديو أو معرفه</label>
+                    <input id="f-yt-url" dir="ltr" value={youtubeUrl} placeholder="https://www.youtube.com/watch?v=..."
+                      onChange={(e) => setYoutubeUrl(e.target.value)} />
+                  </div>
+                  <div className="video-editor-row">
+                    <div className="seg-control" role="radiogroup" aria-label="شكل الفيديو">
+                      <button type="button" role="radio" aria-checked={ytOrientation === 'landscape'}
+                        className={ytOrientation === 'landscape' ? 'seg active' : 'seg'}
+                        onClick={() => setYtOrientation('landscape')}>أفقي 16:9</button>
+                      <button type="button" role="radio" aria-checked={ytOrientation === 'portrait'}
+                        className={ytOrientation === 'portrait' ? 'seg active' : 'seg'}
+                        onClick={() => setYtOrientation('portrait')}>عمودي 9:16</button>
+                    </div>
+                    <button type="button" className="cta-btn secondary video-yt-add" disabled={!youtubeUrl.trim()}
+                      onClick={() => onAddYouTube(youtubeUrl, ytOrientation)}>إضافة</button>
+                  </div>
+                </details>
+
+                <p className="cod-note">{driveConfigured
+                  ? 'أبعاد فيديو الـ Drive تُقاس تلقائيًا عند الرفع.'
+                  : 'Drive غير مربوط بعد: أضف VITE_GOOGLE_DRIVE_CLIENT_ID في إعدادات الاستضافة ثم أعد النشر.'}</p>
+              </div>
             </div>
           )}
+          <ProductVideo fileId={cfg.product_video_id} youtubeId={cfg.product_youtube_id} width={cfg.product_video_width} height={cfg.product_video_height} title={cfg.product_name} />
         </div>
 
         <div>
