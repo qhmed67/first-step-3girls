@@ -88,7 +88,23 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
       setUseIframe(true)
     }
     video.addEventListener('error', onError)
-    host.replaceChildren(video)
+    // Plyr has no buffering indicator: the progress bar is the only
+    // signal without this. Drive streaming has a visible stall between
+    // play and first byte, so show a centered spinner while the video
+    // is waiting on data.
+    const spinner = document.createElement('div')
+    spinner.className = 'video-spinner'
+    spinner.setAttribute('role', 'status')
+    spinner.setAttribute('aria-label', 'جاري التحميل')
+    const showSpinner = () => { spinner.style.display = 'flex' }
+    const hideSpinner = () => { spinner.style.display = 'none' }
+    video.addEventListener('waiting', showSpinner)
+    video.addEventListener('stalled', showSpinner)
+    video.addEventListener('playing', hideSpinner)
+    video.addEventListener('canplay', hideSpinner)
+    video.addEventListener('pause', hideSpinner)
+    video.addEventListener('ended', hideSpinner)
+    host.replaceChildren(video, spinner)
 
     import('plyr').then(({ default: Plyr }) => {
       if (cancelled || !host.contains(video)) return
@@ -101,6 +117,12 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
     return () => {
       cancelled = true
       video.removeEventListener('error', onError)
+      video.removeEventListener('waiting', showSpinner)
+      video.removeEventListener('stalled', showSpinner)
+      video.removeEventListener('playing', hideSpinner)
+      video.removeEventListener('canplay', hideSpinner)
+      video.removeEventListener('pause', hideSpinner)
+      video.removeEventListener('ended', hideSpinner)
       try { player?.destroy() } catch {}
       try {
         video.pause()
@@ -129,7 +151,6 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
           loading="lazy"
           allowFullScreen
           allow="encrypted-media; picture-in-picture"
-          referrerPolicy="no-referrer"
         />
       </div>
     )
@@ -155,7 +176,6 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
           loading="lazy"
           allowFullScreen
           allow="encrypted-media; picture-in-picture"
-          referrerPolicy="no-referrer"
         />
       )}
     </div>
