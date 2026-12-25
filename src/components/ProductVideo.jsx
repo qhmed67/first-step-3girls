@@ -23,7 +23,7 @@ const PROXY_BASE = '/api/video'
  * Files saved before dimensions were stored take their shape from the
  * poster frame's pixels.
  */
-export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, height = 0, title = '', fit = 'contain' }) {
+export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, height = 0, title = '', fit = 'contain', preload = 'metadata' }) {
   // Same-origin poster from the proxy (the lh3 address is ORB-blocked
   // in Chrome sometimes), so the box still follows the video shape.
   const poster = fileId ? `${PROXY_BASE}/${fileId}` : ''
@@ -66,7 +66,10 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
     // variant (?poster=1); the bare path serves video bytes.
     if (poster) video.poster = `${poster}?poster=1`
     video.playsInline = true
-    video.preload = 'metadata'
+    // 'auto' inside the modal: opening the overlay is already the user's
+    // chosen moment to watch, so bytes stream while they look at the
+    // poster instead of waiting for the play press.
+    video.preload = preload
     // Set src after listeners: a cached error must not fire first.
     video.src = sources[0]
 
@@ -106,7 +109,7 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
       } catch {}
       host.replaceChildren()
     }
-  }, [fileId, ytSrc, nativeSrc, poster])
+  }, [fileId, ytSrc, nativeSrc, poster, preload])
 
   useEffect(() => {
     setProbed({ width: 0, height: 0 })

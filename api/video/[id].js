@@ -50,6 +50,12 @@ export default async function handler(req, res) {
     res.status(405).set('Allow', 'GET, HEAD').end('method not allowed')
     return
   }
+  // Vercel CDN edge cache: media bytes are immutable (id-addressed, and
+  // upload replaces the file under a new id), so the edge can serve the
+  // whole file. Without this every playback cold-starts a function that
+  // then pays two upstream round-trips to Drive (~0.9s TTFB).
+  res.setHeader('CDN-Cache-Control', 'public, max-age=31536000, immutable, stale-while-revalidate=86400')
+  res.setHeader('Vercel-CDN-Cache-Control', 'max-age=31536000, immutable, stale-while-revalidate=86400')
   if (req.query.poster !== undefined) {
     let upstream
     try {
@@ -76,37 +82,20 @@ export default async function handler(req, res) {
     res.end(body)
     return
   }
-  const apiKey = process.env.DRIVE_API_KEY ?? process.env.GOOGLE_API_KEY ?? ''
-
-  const headers = {}
-  const range = req.headers.range
-  if (range) headers.range = String(range)
-
+  // Single upstream: Drive's public download endpoint. The API alt=media
+  // path is dead for server-keyed traffic too (403 "automated queries"
+  // unless the key's IP list allows Vercel egress), and retrying it first
+  // doubled TTFB on every cold request. Its attachment disposition is
+  // exactly what the inline headers below replace.
   let upstream = null
-  if (apiKey) {
-    try {
-      upstream = await fetch(
-        `https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(apiKey)}&supportsAllDrives=true`,
-        { headers, redirect: 'follow' },
-      )
-    } catch {
-      upstream = null
-    }
-  }
-  if (!upstream || !upstream.ok) {
-    // No key configured, or the API media endpoint refused (403
-    // "automated queries" for keyless traffic): retry through the
-    // public download endpoint, which serves the same bytes for public
-    // files. Its attachment disposition is exactly what we strip below.
-    try {
-      upstream = await fetch(
-        `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`,
-        { headers, redirect: 'follow' },
-      )
-    } catch {
-      res.status(502).end('upstream unreachable')
-      return
-    }
+  try {
+    upstream = await fetch(
+      `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`,
+      { headers: req.headers.range ? { range: String(req.headers.range) } : undefined, redirect: 'follow' },
+    )
+  } catch {
+    res.status(502).end('upstream unreachable')
+    return
   }
   if (!upstream.ok) {
     res.status(upstream.status === 404 ? 404 : 502).end('upstream error')

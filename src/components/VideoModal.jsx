@@ -27,7 +27,7 @@ export default function VideoModal({ open, onClose, fileId, youtubeId, width, he
       <div className="video-modal-backdrop" onClick={onClose} />
       <div className="video-modal-body">
         <button type="button" className="video-modal-close" onClick={onClose} aria-label="إغلاق الفيديو">✕</button>
-        <ProductVideo fileId={fileId} youtubeId={youtubeId} width={width} height={height} title={title} fit="cover" />
+        <ProductVideo fileId={fileId} youtubeId={youtubeId} width={width} height={height} title={title} fit="cover" preload="auto" />
       </div>
     </div>
   )
