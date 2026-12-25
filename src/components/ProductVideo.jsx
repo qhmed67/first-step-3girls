@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import 'plyr/dist/plyr.css'
 import { driveEmbedUrl, drivePosterUrl, youtubeEmbedUrl, validVideoDimensions } from '../lib/drive'
 
 const PROXY_BASE = (import.meta.env.VITE_VIDEO_PROXY_URL ?? '').replace(/\/$/, '')
@@ -20,7 +21,6 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   const embedSrc = driveEmbedUrl(fileId)
   const ytSrc = youtubeEmbedUrl(youtubeId)
   const videoRef = useRef(null)
-  const [playing, setPlaying] = useState(false)
   const [useIframe, setUseIframe] = useState(false)
   const [probed, setProbed] = useState({ width: 0, height: 0 })
 
@@ -35,8 +35,22 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
     marginInline: 'auto',
   }
 
+  // Plyr skins the native element: one consistent control set on every
+  // device. Lazy-loaded so pages without a Drive video never pay for it.
   useEffect(() => {
-    setPlaying(false)
+    if (ytSrc || useIframe || !PROXY_BASE) return undefined
+    let player = null
+    let cancelled = false
+    import('plyr').then(({ default: Plyr }) => {
+      if (cancelled || !videoRef.current) return
+      player = new Plyr(videoRef.current, {
+        controls: ['play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'fullscreen'],
+      })
+    }).catch(() => {})
+    return () => { cancelled = true; player?.destroy() }
+  }, [ytSrc, useIframe, fileId])
+
+  useEffect(() => {
     setUseIframe(false)
     setProbed({ width: 0, height: 0 })
     if (stored || !poster) return undefined
@@ -78,13 +92,6 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
     )
   }
 
-  function togglePlay() {
-    const video = videoRef.current
-    if (!video) return
-    if (video.paused) void video.play().catch(() => {})
-    else video.pause()
-  }
-
   return (
     <div className="product-video" style={boxStyle}>
       <video
@@ -92,18 +99,10 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
         ref={videoRef}
         src={`${PROXY_BASE}/${fileId}`}
         poster={poster || undefined}
-        controls
         playsInline
         preload="metadata"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
         onError={() => setUseIframe(true)}
       />
-      {!playing && (
-        <button type="button" className="video-play-overlay" onClick={togglePlay} aria-label="تشغيل الفيديو">
-          <span className="video-play-triangle" />
-        </button>
-      )}
     </div>
   )
 }
