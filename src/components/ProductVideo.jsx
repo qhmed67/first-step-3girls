@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import 'plyr/dist/plyr.css'
-import { driveEmbedUrl, drivePosterUrl, youtubeEmbedUrl, validVideoDimensions } from '../lib/drive'
+import { driveEmbedUrl, driveMediaUrls, drivePosterUrl, youtubeEmbedUrl, validVideoDimensions } from '../lib/drive'
 
 const PROXY_BASE = (import.meta.env.VITE_VIDEO_PROXY_URL ?? '').replace(/\/$/, '')
+const DRIVE_API_KEY = import.meta.env.VITE_GOOGLE_DRIVE_API_KEY ?? ''
 
 /**
  * Product video in every shape the source can be: a Drive file plays in
@@ -10,9 +11,11 @@ const PROXY_BASE = (import.meta.env.VITE_VIDEO_PROXY_URL ?? '').replace(/\/$/, '
  * YouTube id in the nocookie embed. The box follows the stored pixel
  * dimensions, so portrait clips (Shorts) stay portrait.
  *
- * Drive's direct media response carries Content-Disposition: attachment
- * (verified live), which browsers refuse in a media element, so without
- * a proxy the Drive preview iframe is the fallback inside the same box.
+ * Drive's uc download response carries Content-Disposition: attachment
+ * (verified live), which browsers refuse in a media element. The API
+ * alt=media endpoint serves inline instead (kinetech direct tier); the
+ * proxy hides the key server-side. Without either, the Drive preview
+ * iframe is the fallback inside the same box.
  * Files saved before dimensions were stored take their shape from the
  * poster frame's pixels.
  */
@@ -20,6 +23,7 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   const poster = drivePosterUrl(fileId)
   const embedSrc = driveEmbedUrl(fileId)
   const ytSrc = youtubeEmbedUrl(youtubeId)
+  const nativeSrc = PROXY_BASE ? `${PROXY_BASE}/${fileId}` : driveMediaUrls(fileId, DRIVE_API_KEY)[0]
   const videoRef = useRef(null)
   const [useIframe, setUseIframe] = useState(false)
   const [probed, setProbed] = useState({ width: 0, height: 0 })
@@ -38,7 +42,7 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   // Plyr skins the native element: one consistent control set on every
   // device. Lazy-loaded so pages without a Drive video never pay for it.
   useEffect(() => {
-    if (ytSrc || useIframe || !PROXY_BASE) return undefined
+    if (ytSrc || useIframe || !nativeSrc) return undefined
     let player = null
     let cancelled = false
     import('plyr').then(({ default: Plyr }) => {
@@ -48,7 +52,7 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
       })
     }).catch(() => {})
     return () => { cancelled = true; player?.destroy() }
-  }, [ytSrc, useIframe, fileId])
+  }, [ytSrc, useIframe, fileId, nativeSrc])
 
   useEffect(() => {
     setUseIframe(false)
@@ -77,7 +81,7 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
 
   if (!embedSrc) return null
 
-  if (!PROXY_BASE || useIframe) {
+  if (!nativeSrc || useIframe) {
     return (
       <div className="product-video" style={boxStyle}>
         <iframe
@@ -95,9 +99,9 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   return (
     <div className="product-video" style={boxStyle}>
       <video
-        key={`${PROXY_BASE}/${fileId}`}
+        key={nativeSrc}
         ref={videoRef}
-        src={`${PROXY_BASE}/${fileId}`}
+        src={nativeSrc}
         poster={poster || undefined}
         playsInline
         preload="metadata"

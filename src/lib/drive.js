@@ -302,14 +302,17 @@ export async function uploadProductVideo(file, { clientId, tokenPromise, siteNam
 }
 
 /**
- * Direct media URL for our own player (never the Drive iframe page).
- * The download endpoint redirects to the content CDN and serves the
- * real MP4 with range support; the lh3 address for a video file serves
- * a JPEG poster frame instead, so it is poster-only (see below).
+ * Direct media URL for our own player (never the Drive iframe page):
+ * the Drive API media download with a referrer-restricted browser key.
+ * That endpoint serves the file inline (proven by kinetech's direct
+ * tier), unlike uc?export=download which sends attachment disposition
+ * and browsers refuse in a media element. The lh3 address for a video
+ * file serves a JPEG poster frame instead, so it is poster-only.
  */
-export function driveMediaUrls(id) {
-  if (!validDriveFileId(id)) return []
-  return [`https://drive.google.com/uc?export=download&id=${id}`]
+export function driveMediaUrls(id, apiKey) {
+  const key = String(apiKey ?? '').trim()
+  if (!validDriveFileId(id) || !key) return []
+  return [`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(key)}&supportsAllDrives=true`]
 }
 
 /** Drive's own preview player URL; only a fallback when no proxy is set. */
