@@ -5,7 +5,7 @@ import { fetchConfig } from '../lib/api'
 import { adminCheck } from '../lib/adminAccess'
 import { displayCurrency } from '../lib/pricing'
 import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
-import { uploadProductVideo, validateVideoFile, validDriveFileId } from '../lib/drive'
+import { uploadProductVideo, validateVideoFile, validDriveFileId, preloadGoogleIdentity, startDriveTokenRequest } from '../lib/drive'
 
 const DRIVE_CLIENT_ID = import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID
 import OrdersSection from './admin/OrdersSection'
@@ -89,6 +89,7 @@ export default function AdminDashboard() {
       if (!alive) return
       setUserEmail(user.email ?? '')
       setReady(true)
+      preloadGoogleIdentity()
       loadAdminEmails()
       const [config] = await Promise.all([fetchConfig(), loadOrders()])
       if (!alive) return
@@ -162,10 +163,18 @@ export default function AdminDashboard() {
     setCfg((c) => ({ ...c, logo_url: '' }))
   }
 
-  async function uploadVideo(file) {
-    setErr(''); setMsg('')
+  // Popup must start inside the picker handler, before any await, or the
+  // browser blocks it. Validation and upload continue after it opens.
+  function onVideoFile(file) {
     if (!file) return
     if (!DRIVE_CLIENT_ID) { setErr('رفع الفيديو غير مربوط بعد: متغير VITE_GOOGLE_DRIVE_CLIENT_ID غير مضبوط في الاستضافة.'); return }
+    const tokenPromise = startDriveTokenRequest(DRIVE_CLIENT_ID)
+    tokenPromise.catch(() => {})
+    void uploadVideo(file, tokenPromise)
+  }
+
+  async function uploadVideo(file, tokenPromise) {
+    setErr(''); setMsg('')
     const verdict = await validateVideoFile(file)
     if (!verdict.ok) {
       setErr(verdict.reason === 'too_large' ? 'حجم الفيديو يتجاوز الحد الأقصى 200 ميجا'
@@ -176,7 +185,7 @@ export default function AdminDashboard() {
     setVideoBusy(true); setVideoProgress(0)
     try {
       const { id, shared, accountEmail } = await uploadProductVideo(file, {
-        clientId: DRIVE_CLIENT_ID,
+        clientId: DRIVE_CLIENT_ID, tokenPromise,
         siteName: cfg.brand, productName: cfg.product_name,
         onProgress: (p) => setVideoProgress(Math.round(p * 100)),
       })
@@ -184,8 +193,10 @@ export default function AdminDashboard() {
       setMsg(shared
         ? `تم رفع الفيديو على Drive${accountEmail ? ` بحساب ${accountEmail}` : ''}. احفظ التعديلات لتثبيته على الموقع.`
         : 'تم رفع الفيديو، لكن رابط المشاهدة لم يُفعّل. احفظ ثم تحقق من مشاركة الملف في Drive.')
-    } catch {
-      setErr('فشل رفع الفيديو على Drive. جرّب مرة أخرى.')
+    } catch (err) {
+      setErr(err?.message === 'popup_closed' || err?.message === 'popup_blocked'
+        ? 'المتصفح منع أو أغلق نافذة جوجل. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة أخرى.'
+        : 'فشل رفع الفيديو على Drive. جرّب مرة أخرى.')
     } finally {
       setVideoBusy(false); setVideoProgress(0)
     }
@@ -338,7 +349,7 @@ export default function AdminDashboard() {
         <ProductSection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy}
           onUpload={uploadImage} onRemoveImage={removeImage} filePickers={filePickers}
           onUploadLogo={uploadLogo} onRemoveLogo={removeLogo}
-          onUploadVideo={uploadVideo} onRemoveVideo={removeVideo} videoBusy={videoBusy}
+          onUploadVideo={onVideoFile} onRemoveVideo={removeVideo} videoBusy={videoBusy}
           videoProgress={videoProgress} driveConfigured={Boolean(DRIVE_CLIENT_ID)} />
       )}
       {section === 'delivery' && (

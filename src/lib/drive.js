@@ -112,6 +112,21 @@ async function requestDriveToken(clientId) {
   })
 }
 
+/** Load the GIS script ahead of time, so the popup can open instantly. */
+export function preloadGoogleIdentity() {
+  loadGisScript().catch(() => {})
+}
+
+/**
+ * Start the token request synchronously inside the file-picker handler.
+ * Browsers only allow the Google popup during (or right after) a user
+ * gesture, so awaiting file validation first makes Chrome block it
+ * (popup_closed). Callers keep the promise and hand it to the upload.
+ */
+export function startDriveTokenRequest(clientId) {
+  return requestDriveToken(clientId)
+}
+
 async function ensureFolder(token, name, parentId, fetchImpl) {
   const auth = { Authorization: `Bearer ${token}` }
   const searchParent = parentId ?? 'root'
@@ -199,12 +214,12 @@ async function tokenAccountEmail(token, fetchImpl) {
   return String(info?.email ?? '').trim()
 }
 
-export async function uploadProductVideo(file, { clientId, siteName, productName, onProgress, fetchImpl } = {}) {
+export async function uploadProductVideo(file, { clientId, tokenPromise, siteName, productName, onProgress, fetchImpl } = {}) {
   // Re-check here, not only in the dashboard, so no caller can skip it.
   const verdict = await validateVideoFile(file)
   if (!verdict.ok) throw new Error(`invalid_video_${verdict.reason}`)
   const doFetch = fetchImpl ?? ((...args) => globalThis.fetch(...args))
-  const token = await requestDriveToken(clientId)
+  const token = tokenPromise ? await tokenPromise : await requestDriveToken(clientId)
   const auth = { Authorization: `Bearer ${token}` }
   const accountEmail = await tokenAccountEmail(token, doFetch).catch(() => '')
 
