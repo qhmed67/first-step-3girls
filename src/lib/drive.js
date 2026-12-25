@@ -127,13 +127,22 @@ export function startDriveTokenRequest(clientId) {
   return requestDriveToken(clientId)
 }
 
+async function googleError(res, prefix) {
+  let detail = ''
+  try {
+    const body = await res.clone().json()
+    detail = body?.error?.errors?.[0]?.reason || body?.error?.status || ''
+  } catch { detail = '' }
+  return new Error(`${prefix}_${res.status}${detail ? `_${detail}` : ''}`)
+}
+
 async function ensureFolder(token, name, parentId, fetchImpl) {
   const auth = { Authorization: `Bearer ${token}` }
   const searchParent = parentId ?? 'root'
   const q = `name = '${escapeQueryValue(name)}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and '${searchParent}' in parents`
   const listUrl = `${FILES_URL}?spaces=drive&q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=1`
   const listRes = await fetchImpl(listUrl, { headers: auth })
-  if (!listRes.ok) throw new Error(`drive_list_failed_${listRes.status}`)
+  if (!listRes.ok) throw await googleError(listRes, 'drive_list_failed')
   const found = (await listRes.json())?.files?.find((f) => validDriveFileId(f.id))
   if (found) return found.id
 
@@ -146,7 +155,7 @@ async function ensureFolder(token, name, parentId, fetchImpl) {
       ...(parentId ? { parents: [parentId] } : {}),
     }),
   })
-  if (!createRes.ok) throw new Error(`drive_create_folder_failed_${createRes.status}`)
+  if (!createRes.ok) throw await googleError(createRes, 'drive_create_folder_failed')
   const created = await createRes.json()
   if (!validDriveFileId(created?.id)) throw new Error('drive_create_folder_bad_id')
   return created.id
@@ -164,8 +173,9 @@ async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
     },
     body: JSON.stringify({ name: sanitizeDriveName(file.name, 'video'), parents: [folderId] }),
   })
+  if (!startRes.ok) throw await googleError(startRes, 'drive_upload_start_failed')
   const sessionUrl = startRes.headers.get('location')
-  if (!startRes.ok || !sessionUrl) throw new Error(`drive_upload_start_failed_${startRes.status}`)
+  if (!sessionUrl) throw new Error('drive_upload_no_session')
   // The session URL is a capability: only ever PUT bytes to Google hosts.
   let sessionHost = ''
   try { sessionHost = new URL(sessionUrl).hostname } catch { sessionHost = '' }
@@ -193,7 +203,7 @@ async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
       onProgress?.(1)
       return created.id
     }
-    throw new Error(`drive_upload_failed_${res.status}`)
+    throw await googleError(res, 'drive_upload_failed')
   }
   throw new Error('drive_upload_incomplete')
 }

@@ -194,9 +194,10 @@ export default function AdminDashboard() {
         ? `تم رفع الفيديو على Drive${accountEmail ? ` بحساب ${accountEmail}` : ''}. احفظ التعديلات لتثبيته على الموقع.`
         : 'تم رفع الفيديو، لكن رابط المشاهدة لم يُفعّل. احفظ ثم تحقق من مشاركة الملف في Drive.')
     } catch (err) {
+      // Admin-only page: showing the failure code makes the next attempt diagnosable.
       setErr(err?.message === 'popup_closed' || err?.message === 'popup_blocked'
         ? 'المتصفح منع أو أغلق نافذة جوجل. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة أخرى.'
-        : 'فشل رفع الفيديو على Drive. جرّب مرة أخرى.')
+        : `فشل رفع الفيديو على Drive${err?.message ? ` (${err.message})` : ''}. جرّب مرة أخرى.`)
     } finally {
       setVideoBusy(false); setVideoProgress(0)
     }
