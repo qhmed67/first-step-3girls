@@ -432,6 +432,12 @@ button{font-family:inherit}
 .product-video .plyr,.product-video .plyr__video-wrapper{position:absolute;inset:0;width:100%;height:100%;background:#000}
 .product-video .plyr video{object-fit:contain}
 .product-video .plyr__controls,.product-video .plyr__control{direction:ltr}
+/* Buffering spinner centered over the player: Plyr's own progress bar
+   is the only loading signal otherwise. Sits above Plyr's layers, and
+   pointer-events:none so clicks still reach the big play button. */
+.video-spinner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:3}
+.video-spinner::before{content:"";width:48px;height:48px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:video-spin .8s linear infinite}
+@keyframes video-spin{to{transform:rotate(360deg)}}
 .video-progress{width:100%;height:10px;margin-top:10px;accent-color:rgb(var(--primary))}
 .video-editor{margin-top:16px;border-top:1px dashed var(--border);padding-top:12px}
 .video-editor-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;font-weight:700;flex-wrap:wrap}
