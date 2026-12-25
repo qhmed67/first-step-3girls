@@ -5,6 +5,7 @@ import { fetchConfig } from '../lib/api'
 import { adminCheck } from '../lib/adminAccess'
 import { displayCurrency } from '../lib/pricing'
 import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
+import { lightCompress } from '../lib/imagePrep'
 import { uploadProductVideo, validateVideoFile, validDriveFileId, validYouTubeId, validVideoDimensions, parseYouTubeId, preloadGoogleIdentity, startDriveTokenRequest } from '../lib/drive'
 
 const DRIVE_CLIENT_ID = import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID
@@ -129,9 +130,12 @@ export default function AdminDashboard() {
       setErr(`الحد الأقصى ${MAX_IMAGES} صور. استبدل صورة أو احذف واحدة أولًا`)
       return
     }
+    // Light prep: only shrinks oversized photos or when the re-encode is
+    // genuinely smaller; otherwise the original bytes go up untouched.
+    const prepared = await lightCompress(file)
     const supabase = getSupabase()
-    const path = `products/${crypto.randomUUID()}.${extOf(file)}`
-    const { error } = await supabase.storage.from('product-images').upload(path, file, { contentType: file.type })
+    const path = `products/${crypto.randomUUID()}.${extOf(prepared)}`
+    const { error } = await supabase.storage.from('product-images').upload(path, prepared, { contentType: prepared.type })
     if (error) { setErr('فشل رفع الصورة'); return }
     setCfg((c) => {
       if (replaceIndex !== null && c.images[replaceIndex] && !c.images[replaceIndex].startsWith('/')) {
@@ -150,9 +154,10 @@ export default function AdminDashboard() {
     if (!file) return
     if (!file.type.startsWith('image/')) { setErr('الملف ليس صورة'); return }
     if (file.size > MAX_IMAGE_BYTES) { setErr('حجم الصورة يتجاوز الحد الأقصى 20 ميجا'); return }
+    const prepared = await lightCompress(file)
     const supabase = getSupabase()
-    const path = `logo/${crypto.randomUUID()}.${extOf(file)}`
-    const { error } = await supabase.storage.from('product-images').upload(path, file, { contentType: file.type })
+    const path = `logo/${crypto.randomUUID()}.${extOf(prepared)}`
+    const { error } = await supabase.storage.from('product-images').upload(path, prepared, { contentType: prepared.type })
     if (error) { setErr('فشل رفع اللوجو'); return }
     setCfg((c) => {
       if (c.logo_url) removedPaths.current.add(c.logo_url)
