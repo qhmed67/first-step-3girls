@@ -27,6 +27,12 @@ export function validDriveFileId(id) {
   return typeof id === 'string' && DRIVE_ID_RE.test(id)
 }
 
+/** Pixel dimensions stored on the config row: 0 means unknown (16:9 default). */
+export function validVideoDimensions(width, height) {
+  const dim = (v) => Number.isInteger(v) && v >= 0 && v <= 7680
+  return dim(width) && dim(height)
+}
+
 /** Drive names are display text, never paths: separators and controls go. */
 export function sanitizeDriveName(value, fallback = '') {
   const cleaned = String(value ?? '')
@@ -144,7 +150,7 @@ async function ensureFolder(token, name, parentId, fetchImpl) {
   const searchParent = parentId ?? 'root'
   const q = `name = '${escapeQueryValue(name)}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and '${searchParent}' in parents`
   const listUrl = `${FILES_URL}?spaces=drive&q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=1`
-  const listRes = await fetchImpl(listUrl, { headers: auth })
+  const listRes = await fetchImpl(listUrl, { headers: auth, signal: AbortSignal.timeout(60000) })
   if (!listRes.ok) throw await googleError(listRes, 'drive_list_failed')
   const found = (await listRes.json())?.files?.find((f) => validDriveFileId(f.id))
   if (found) return found.id
@@ -157,11 +163,27 @@ async function ensureFolder(token, name, parentId, fetchImpl) {
       mimeType: 'application/vnd.google-apps.folder',
       ...(parentId ? { parents: [parentId] } : {}),
     }),
+    signal: AbortSignal.timeout(60000),
   })
   if (!createRes.ok) throw await googleError(createRes, 'drive_create_folder_failed')
   const created = await createRes.json()
   if (!validDriveFileId(created?.id)) throw new Error('drive_create_folder_bad_id')
   return created.id
+}
+
+async function resumeOffset(sessionUrl, size, fetchImpl) {
+  const res = await fetchImpl(sessionUrl, {
+    method: 'PUT',
+    headers: { 'Content-Range': `bytes */${size}` },
+    body: '',
+    signal: AbortSignal.timeout(60000),
+  })
+  if (res.status === 200 || res.status === 201) {
+    const created = await res.json().catch(() => null)
+    return validDriveFileId(created?.id) ? { done: created.id } : {}
+  }
+  const range = /bytes=0-(\d+)/.exec(res.headers.get('range') ?? '')
+  return range ? { offset: Number(range[1]) + 1 } : {}
 }
 
 async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
@@ -175,6 +197,7 @@ async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
       'X-Upload-Content-Length': String(file.size),
     },
     body: JSON.stringify({ name: sanitizeDriveName(file.name, 'video'), parents: [folderId] }),
+    signal: AbortSignal.timeout(60000),
   })
   if (!startRes.ok) throw await googleError(startRes, 'drive_upload_start_failed')
   const sessionUrl = startRes.headers.get('location')
@@ -187,14 +210,28 @@ async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
   }
 
   let offset = 0
+  let failures = 0
   while (offset < file.size) {
     const end = Math.min(offset + UPLOAD_CHUNK_BYTES, file.size) - 1
-    const res = await fetchImpl(sessionUrl, {
-      method: 'PUT',
-      headers: { 'Content-Range': `bytes ${offset}-${end}/${file.size}` },
-      body: file.slice(offset, end + 1),
-    })
+    let res
+    try {
+      res = await fetchImpl(sessionUrl, {
+        method: 'PUT',
+        headers: { 'Content-Range': `bytes ${offset}-${end}/${file.size}` },
+        body: file.slice(offset, end + 1),
+        signal: AbortSignal.timeout(600000),
+      })
+    } catch (err) {
+      // Network drop mid-chunk: ask the session where it stopped, then resume.
+      failures++
+      if (failures > 3) throw err
+      const resumed = await resumeOffset(sessionUrl, file.size, fetchImpl).catch(() => ({}))
+      if (resumed.done) { onProgress?.(1); return resumed.done }
+      if (typeof resumed.offset === 'number') offset = resumed.offset
+      continue
+    }
     if (res.status === 308) {
+      failures = 0
       const range = /bytes=0-(\d+)/.exec(res.headers.get('range') ?? '')
       offset = range ? Number(range[1]) + 1 : end + 1
       onProgress?.(Math.min(1, offset / file.size))
@@ -205,6 +242,13 @@ async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
       if (!validDriveFileId(created?.id)) throw new Error('drive_upload_bad_id')
       onProgress?.(1)
       return created.id
+    }
+    if (res.status >= 500 && failures < 3) {
+      failures++
+      const resumed = await resumeOffset(sessionUrl, file.size, fetchImpl).catch(() => ({}))
+      if (resumed.done) { onProgress?.(1); return resumed.done }
+      if (typeof resumed.offset === 'number') offset = resumed.offset
+      continue
     }
     throw await googleError(res, 'drive_upload_failed')
   }
@@ -232,6 +276,7 @@ export async function uploadProductVideo(file, { clientId, tokenPromise, siteNam
   const verdict = await validateVideoFile(file)
   if (!verdict.ok) throw new Error(`invalid_video_${verdict.reason}`)
   const doFetch = fetchImpl ?? ((...args) => globalThis.fetch(...args))
+  const dimensions = await probeVideoDimensions(file)
   const token = tokenPromise ? await tokenPromise : await requestDriveToken(clientId)
   const auth = { Authorization: `Bearer ${token}` }
   const accountEmail = await tokenAccountEmail(token, doFetch).catch(() => '')
@@ -253,10 +298,67 @@ export async function uploadProductVideo(file, { clientId, tokenPromise, siteNam
     })
     shared = shareRes.status === 200 || shareRes.status === 201
   } catch { shared = false }
-  return { id, shared, accountEmail }
+  return { id, shared, accountEmail, width: dimensions.width, height: dimensions.height }
 }
 
-/** Embed-player URL for a validated Drive file id; empty string otherwise. */
-export function driveEmbedUrl(id) {
-  return validDriveFileId(id) ? `https://drive.google.com/file/d/${id}/preview` : ''
+/**
+ * Direct media URLs for our own player (never the Drive iframe page).
+ * First the Google content CDN, then Drive's download endpoint.
+ */
+export function driveMediaUrls(id) {
+  if (!validDriveFileId(id)) return []
+  return [
+    `https://lh3.googleusercontent.com/d/${id}`,
+    `https://drive.google.com/uc?export=download&id=${id}`,
+  ]
+}
+
+/** Read real pixel dimensions from the local file before uploading. */
+export async function probeVideoDimensions(file) {
+  if (typeof document === 'undefined' || !file) return { width: 0, height: 0 }
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file)
+    const video = document.createElement('video')
+    const done = (width, height) => { URL.revokeObjectURL(url); resolve({ width, height }) }
+    const timer = setTimeout(() => done(0, 0), 10000)
+    video.preload = 'metadata'
+    video.muted = true
+    video.onloadedmetadata = () => { clearTimeout(timer); done(video.videoWidth || 0, video.videoHeight || 0) }
+    video.onerror = () => { clearTimeout(timer); done(0, 0) }
+    video.src = url
+  })
+}
+
+const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/
+
+export function validYouTubeId(id) {
+  return typeof id === 'string' && YOUTUBE_ID_RE.test(id)
+}
+
+/** Accept watch/shorts/embed/live/youtu.be links or a bare 11-char id. */
+export function parseYouTubeId(input) {
+  const raw = String(input ?? '').trim()
+  if (validYouTubeId(raw)) return raw
+  let url
+  try { url = new URL(raw) } catch { return '' }
+  const host = url.hostname.replace(/^www\.|^m\./, '')
+  if (host === 'youtu.be') {
+    const id = url.pathname.split('/').filter(Boolean)[0] ?? ''
+    return validYouTubeId(id) ? id : ''
+  }
+  if (host !== 'youtube.com' && host !== 'youtube-nocookie.com') return ''
+  const parts = url.pathname.split('/').filter(Boolean)
+  if (parts[0] === 'watch') {
+    const id = url.searchParams.get('v') ?? ''
+    return validYouTubeId(id) ? id : ''
+  }
+  if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) {
+    const id = parts[1] ?? ''
+    return validYouTubeId(id) ? id : ''
+  }
+  return ''
+}
+
+export function youtubeEmbedUrl(id) {
+  return validYouTubeId(id) ? `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1` : ''
 }

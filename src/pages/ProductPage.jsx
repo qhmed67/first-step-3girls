@@ -229,7 +229,7 @@ export default function ProductPage() {
                 ))}
               </div>
             )}
-            <ProductVideo fileId={config.product_video_id} title={config.product_name} />
+            <ProductVideo fileId={config.product_video_id} youtubeId={config.product_youtube_id} width={config.product_video_width} height={config.product_video_height} title={config.product_name} />
           </section>
 
           <section className="buy">

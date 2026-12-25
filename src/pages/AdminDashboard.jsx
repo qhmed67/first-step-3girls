@@ -5,7 +5,7 @@ import { fetchConfig } from '../lib/api'
 import { adminCheck } from '../lib/adminAccess'
 import { displayCurrency } from '../lib/pricing'
 import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
-import { uploadProductVideo, validateVideoFile, validDriveFileId, preloadGoogleIdentity, startDriveTokenRequest } from '../lib/drive'
+import { uploadProductVideo, validateVideoFile, validDriveFileId, validYouTubeId, validVideoDimensions, parseYouTubeId, preloadGoogleIdentity, startDriveTokenRequest } from '../lib/drive'
 
 const DRIVE_CLIENT_ID = import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID
 import OrdersSection from './admin/OrdersSection'
@@ -98,6 +98,9 @@ export default function AdminDashboard() {
         whatsapp_number: config.whatsapp_number ?? '',
         logo_url: config.logo_url ?? '',
         product_video_id: config.product_video_id ?? '',
+        product_youtube_id: config.product_youtube_id ?? '',
+        product_video_width: config.product_video_width ?? 0,
+        product_video_height: config.product_video_height ?? 0,
         delivery_mode: config.delivery_mode === 'on_contact' ? 'on_contact' : 'zones',
         delivery_zones: config.delivery_zones ?? [],
         default_shipping: config.default_shipping ?? 70,
@@ -184,12 +187,12 @@ export default function AdminDashboard() {
     }
     setVideoBusy(true); setVideoProgress(0)
     try {
-      const { id, shared, accountEmail } = await uploadProductVideo(file, {
+      const { id, shared, accountEmail, width, height } = await uploadProductVideo(file, {
         clientId: DRIVE_CLIENT_ID, tokenPromise,
         siteName: cfg.brand, productName: cfg.product_name,
         onProgress: (p) => setVideoProgress(Math.round(p * 100)),
       })
-      setCfg((c) => ({ ...c, product_video_id: id }))
+      setCfg((c) => ({ ...c, product_video_id: id, product_youtube_id: '', product_video_width: width || 0, product_video_height: height || 0 }))
       setMsg(shared
         ? `تم رفع الفيديو على Drive${accountEmail ? ` بحساب ${accountEmail}` : ''}. احفظ التعديلات لتثبيته على الموقع.`
         : 'تم رفع الفيديو، لكن رابط المشاهدة لم يُفعّل. احفظ ثم تحقق من مشاركة الملف في Drive.')
@@ -203,9 +206,18 @@ export default function AdminDashboard() {
     }
   }
 
+  function addYouTube(rawUrl, orientation) {
+    setErr(''); setMsg('')
+    const id = parseYouTubeId(rawUrl)
+    if (!id) { setErr('رابط يوتيوب غير صحيح. الصق رابط فيديو يوتيوب أو معرف الفيديو.'); return }
+    const portrait = orientation === 'portrait'
+    setCfg((c) => ({ ...c, product_video_id: '', product_youtube_id: id, product_video_width: portrait ? 1080 : 1920, product_video_height: portrait ? 1920 : 1080 }))
+    setMsg('تمت إضافة فيديو يوتيوب. احفظ التعديلات لتثبيته على الموقع.')
+  }
+
   // Unlinks from the product only; the Drive file stays until deleted there.
   function removeVideo() {
-    setCfg((c) => ({ ...c, product_video_id: '' }))
+    setCfg((c) => ({ ...c, product_video_id: '', product_youtube_id: '', product_video_width: 0, product_video_height: 0 }))
   }
 
   function removeImage(index) {
@@ -227,6 +239,8 @@ export default function AdminDashboard() {
     const wa = (cfg.whatsapp_number ?? '').replace(/\D/g, '')
     if (wa && (wa.length < 10 || wa.length > 15)) return 'رقم الواتساب غير صحيح'
     if (cfg.product_video_id && !validDriveFileId(cfg.product_video_id)) return 'بيانات الفيديو غير صحيحة'
+    if (cfg.product_youtube_id && !validYouTubeId(cfg.product_youtube_id)) return 'بيانات فيديو يوتيوب غير صحيحة'
+    if (!validVideoDimensions(Number(cfg.product_video_width ?? 0), Number(cfg.product_video_height ?? 0))) return 'أبعاد الفيديو غير صحيحة'
     return ''
   }
 
@@ -244,6 +258,9 @@ export default function AdminDashboard() {
       price: Number(cfg.price), old_price: cfg.old_price === '' ? null : Number(cfg.old_price),
       currency: displayCurrency(cfg.currency), images: cfg.images, logo_url: cfg.logo_url ?? '',
       product_video_id: validDriveFileId(cfg.product_video_id) ? cfg.product_video_id : '',
+      product_youtube_id: validYouTubeId(cfg.product_youtube_id) ? cfg.product_youtube_id : '',
+      product_video_width: validVideoDimensions(Number(cfg.product_video_width ?? 0), Number(cfg.product_video_height ?? 0)) ? Number(cfg.product_video_width) : 0,
+      product_video_height: validVideoDimensions(Number(cfg.product_video_width ?? 0), Number(cfg.product_video_height ?? 0)) ? Number(cfg.product_video_height) : 0,
       offers: cfg.offers.map((o) => {
         const free = o.free_shipping === undefined ? Number(o.shipping) === 0 : !!o.free_shipping
         return {
@@ -350,7 +367,7 @@ export default function AdminDashboard() {
         <ProductSection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy}
           onUpload={uploadImage} onRemoveImage={removeImage} filePickers={filePickers}
           onUploadLogo={uploadLogo} onRemoveLogo={removeLogo}
-          onUploadVideo={onVideoFile} onRemoveVideo={removeVideo} videoBusy={videoBusy}
+          onUploadVideo={onVideoFile} onAddYouTube={addYouTube} onRemoveVideo={removeVideo} videoBusy={videoBusy}
           videoProgress={videoProgress} driveConfigured={Boolean(DRIVE_CLIENT_ID)} />
       )}
       {section === 'delivery' && (

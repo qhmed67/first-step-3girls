@@ -31,6 +31,10 @@ export const DEFAULT_CONFIG = {
   footer_note: 'نحن معك دائما',
   payment_accounts: [],
   whatsapp_number: '',
+  product_video_id: '',
+  product_youtube_id: '',
+  product_video_width: 0,
+  product_video_height: 0,
 }
 
 export const MAX_IMAGES = 3
