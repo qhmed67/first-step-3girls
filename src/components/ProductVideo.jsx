@@ -25,7 +25,6 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   const ytSrc = youtubeEmbedUrl(youtubeId)
   const nativeSrc = PROXY_BASE ? `${PROXY_BASE}/${fileId}` : driveMediaUrls(fileId, DRIVE_API_KEY)[0]
   const videoRef = useRef(null)
-  const [useIframe, setUseIframe] = useState(false)
   const [probed, setProbed] = useState({ width: 0, height: 0 })
 
   const stored = validVideoDimensions(width, height) && width > 0 && height > 0
@@ -42,7 +41,7 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   // Plyr skins the native element: one consistent control set on every
   // device. Lazy-loaded so pages without a Drive video never pay for it.
   useEffect(() => {
-    if (ytSrc || useIframe || !nativeSrc) return undefined
+    if (ytSrc || !nativeSrc) return undefined
     let player = null
     let cancelled = false
     import('plyr').then(({ default: Plyr }) => {
@@ -52,10 +51,9 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
       })
     }).catch(() => {})
     return () => { cancelled = true; player?.destroy() }
-  }, [ytSrc, useIframe, fileId, nativeSrc])
+  }, [ytSrc, fileId, nativeSrc])
 
   useEffect(() => {
-    setUseIframe(false)
     setProbed({ width: 0, height: 0 })
     if (stored || !poster) return undefined
     const img = new Image()
@@ -81,7 +79,7 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
 
   if (!embedSrc) return null
 
-  if (!nativeSrc || useIframe) {
+  if (!nativeSrc) {
     return (
       <div className="product-video" style={boxStyle}>
         <iframe
@@ -105,7 +103,6 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
         poster={poster || undefined}
         playsInline
         preload="metadata"
-        onError={() => setUseIframe(true)}
       />
     </div>
   )
