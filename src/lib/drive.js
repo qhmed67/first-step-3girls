@@ -302,15 +302,19 @@ export async function uploadProductVideo(file, { clientId, tokenPromise, siteNam
 }
 
 /**
- * Direct media URLs for our own player (never the Drive iframe page).
- * First the Google content CDN, then Drive's download endpoint.
+ * Direct media URL for our own player (never the Drive iframe page).
+ * The download endpoint redirects to the content CDN and serves the
+ * real MP4 with range support; the lh3 address for a video file serves
+ * a JPEG poster frame instead, so it is poster-only (see below).
  */
 export function driveMediaUrls(id) {
   if (!validDriveFileId(id)) return []
-  return [
-    `https://lh3.googleusercontent.com/d/${id}`,
-    `https://drive.google.com/uc?export=download&id=${id}`,
-  ]
+  return [`https://drive.google.com/uc?export=download&id=${id}`]
+}
+
+/** First-frame poster for a Drive video; its pixels carry the video shape. */
+export function drivePosterUrl(id) {
+  return validDriveFileId(id) ? `https://lh3.googleusercontent.com/d/${id}` : ''
 }
 
 /** Read real pixel dimensions from the local file before uploading. */
