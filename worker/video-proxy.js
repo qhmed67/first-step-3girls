@@ -25,7 +25,7 @@ export default {
 
     const range = request.headers.get('range')
     const upstream = await fetch(
-      `https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${env.GOOGLE_API_KEY}`,
+      `https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${env.GOOGLE_API_KEY}&supportsAllDrives=true`,
       { headers: range ? { Range: range } : {}, redirect: 'follow' },
     )
     if (!upstream.ok) return new Response('upstream error', { status: upstream.status })

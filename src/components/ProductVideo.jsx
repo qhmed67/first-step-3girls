@@ -24,7 +24,8 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   const embedSrc = driveEmbedUrl(fileId)
   const ytSrc = youtubeEmbedUrl(youtubeId)
   const nativeSrc = PROXY_BASE ? `${PROXY_BASE}/${fileId}` : driveMediaUrls(fileId, DRIVE_API_KEY)[0]
-  const videoRef = useRef(null)
+  const mountRef = useRef(null)
+  const [useIframe, setUseIframe] = useState(false)
   const [probed, setProbed] = useState({ width: 0, height: 0 })
 
   const stored = validVideoDimensions(width, height) && width > 0 && height > 0
@@ -38,20 +39,50 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
     marginInline: 'auto',
   }
 
-  // Plyr skins the native element: one consistent control set on every
-  // device. Lazy-loaded so pages without a Drive video never pay for it.
+  // Own the <video> node imperatively so Plyr reparenting it never fights
+  // React reconciliation (removeChild crash). When Drive refuses media
+  // (e.g. 403 automated queries / ORB), fall back to the preview iframe.
   useEffect(() => {
-    if (ytSrc || !nativeSrc) return undefined
-    let player = null
+    setUseIframe(false)
+    const host = mountRef.current
+    if (ytSrc || !nativeSrc || !host) return undefined
+
     let cancelled = false
+    let player = null
+    const video = document.createElement('video')
+    video.src = nativeSrc
+    if (poster) video.poster = poster
+    video.playsInline = true
+    video.preload = 'metadata'
+
+    const onError = () => {
+      if (cancelled) return
+      try { video.pause() } catch {}
+      setUseIframe(true)
+    }
+    video.addEventListener('error', onError)
+    host.replaceChildren(video)
+
     import('plyr').then(({ default: Plyr }) => {
-      if (cancelled || !videoRef.current) return
-      player = new Plyr(videoRef.current, {
-        controls: ['play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'fullscreen'],
+      if (cancelled || !host.contains(video)) return
+      player = new Plyr(video, {
+        iconUrl: '/plyr.svg',
+        controls: ['play-large', 'play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'fullscreen'],
       })
     }).catch(() => {})
-    return () => { cancelled = true; player?.destroy() }
-  }, [ytSrc, fileId, nativeSrc])
+
+    return () => {
+      cancelled = true
+      video.removeEventListener('error', onError)
+      try { player?.destroy() } catch {}
+      try {
+        video.pause()
+        video.removeAttribute('src')
+        video.load()
+      } catch {}
+      host.replaceChildren()
+    }
+  }, [ytSrc, nativeSrc, poster])
 
   useEffect(() => {
     setProbed({ width: 0, height: 0 })
@@ -79,9 +110,18 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
 
   if (!embedSrc) return null
 
-  if (!nativeSrc) {
-    return (
-      <div className="product-video" style={boxStyle}>
+  const showIframe = !nativeSrc || useIframe
+
+  return (
+    <div className="product-video" style={boxStyle}>
+      {nativeSrc && (
+        <div
+          ref={mountRef}
+          className="product-video-host"
+          style={showIframe ? { display: 'none' } : undefined}
+        />
+      )}
+      {showIframe && (
         <iframe
           src={embedSrc}
           title={title || 'فيديو المنتج'}
@@ -90,20 +130,7 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
           allow="encrypted-media; picture-in-picture"
           referrerPolicy="no-referrer"
         />
-      </div>
-    )
-  }
-
-  return (
-    <div className="product-video" style={boxStyle}>
-      <video
-        key={nativeSrc}
-        ref={videoRef}
-        src={nativeSrc}
-        poster={poster || undefined}
-        playsInline
-        preload="metadata"
-      />
+      )}
     </div>
   )
 }
