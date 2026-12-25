@@ -7,8 +7,10 @@
  * Bytes go browser -> Drive with a resumable session, never via a server.
  */
 export const MAX_VIDEO_BYTES = 200 * 1024 * 1024
-// email scope only lets us read which account signed the token, so the
-// upload can be limited to the store Drive account(s) before any write.
+// email scope only lets us show which account signed the token, so the
+// admin can confirm the destination account. It is not an allowlist gate:
+// the admin dashboard session is the gate, the Drive account is the
+// admin's free choice in the Google popup.
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file email'
 const FILES_URL = 'https://www.googleapis.com/drive/v3/files'
 const UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024
@@ -192,32 +194,19 @@ async function tokenAccountEmail(token, fetchImpl) {
   const res = await fetchImpl('https://www.googleapis.com/oauth2/v3/userinfo', {
     headers: { Authorization: `Bearer ${token}` },
   })
-  if (!res.ok) return { email: '', verified: false }
+  if (!res.ok) return ''
   const info = await res.json().catch(() => null)
-  return {
-    email: String(info?.email ?? '').trim().toLowerCase(),
-    verified: info?.email_verified === true,
-  }
+  return String(info?.email ?? '').trim()
 }
 
-export async function uploadProductVideo(file, { clientId, allowedEmails, siteName, productName, onProgress, fetchImpl } = {}) {
+export async function uploadProductVideo(file, { clientId, siteName, productName, onProgress, fetchImpl } = {}) {
   // Re-check here, not only in the dashboard, so no caller can skip it.
   const verdict = await validateVideoFile(file)
   if (!verdict.ok) throw new Error(`invalid_video_${verdict.reason}`)
   const doFetch = fetchImpl ?? ((...args) => globalThis.fetch(...args))
   const token = await requestDriveToken(clientId)
   const auth = { Authorization: `Bearer ${token}` }
-
-  // Account gate: the browser session may belong to any admin, but the
-  // Google account behind this token must be a store Drive account.
-  // Google authentication itself is the real boundary (an outsider cannot
-  // mint this token without that account); this check stops wrong-account
-  // uploads and hijacked-session misuse before any Drive write happens.
-  const allowed = (allowedEmails ?? []).map((e) => String(e).trim().toLowerCase()).filter(Boolean)
-  const account = allowed.length ? await tokenAccountEmail(token, doFetch).catch(() => ({ email: '', verified: false })) : { email: '', verified: false }
-  if (!allowed.length || !account.verified || !allowed.includes(account.email)) {
-    throw new Error('drive_account_not_allowed')
-  }
+  const accountEmail = await tokenAccountEmail(token, doFetch).catch(() => '')
 
   const siteFolderId = await ensureFolder(token, sanitizeDriveName(siteName) || 'Monly', null, doFetch)
   const productFolderName = sanitizeDriveName(productName) || sanitizeDriveName(
@@ -236,7 +225,7 @@ export async function uploadProductVideo(file, { clientId, allowedEmails, siteNa
     })
     shared = shareRes.status === 200 || shareRes.status === 201
   } catch { shared = false }
-  return { id, shared, accountEmail: account.email }
+  return { id, shared, accountEmail }
 }
 
 /** Embed-player URL for a validated Drive file id; empty string otherwise. */

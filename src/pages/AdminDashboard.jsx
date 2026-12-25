@@ -8,8 +8,6 @@ import { MAX_IMAGES, MAX_IMAGE_BYTES } from '../lib/defaultConfig'
 import { uploadProductVideo, validateVideoFile, validDriveFileId } from '../lib/drive'
 
 const DRIVE_CLIENT_ID = import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID
-const DRIVE_ALLOWED_EMAILS = (import.meta.env.VITE_GOOGLE_DRIVE_ALLOWED_EMAILS ?? '')
-  .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
 import OrdersSection from './admin/OrdersSection'
 import ProductSection from './admin/ProductSection'
 import DeliverySection from './admin/DeliverySection'
@@ -168,7 +166,6 @@ export default function AdminDashboard() {
     setErr(''); setMsg('')
     if (!file) return
     if (!DRIVE_CLIENT_ID) { setErr('رفع الفيديو غير مربوط بعد: متغير VITE_GOOGLE_DRIVE_CLIENT_ID غير مضبوط في الاستضافة.'); return }
-    if (!DRIVE_ALLOWED_EMAILS.length) { setErr('قائمة حسابات Drive المسموحة غير مضبوطة في الاستضافة (VITE_GOOGLE_DRIVE_ALLOWED_EMAILS).'); return }
     const verdict = await validateVideoFile(file)
     if (!verdict.ok) {
       setErr(verdict.reason === 'too_large' ? 'حجم الفيديو يتجاوز الحد الأقصى 200 ميجا'
@@ -179,18 +176,16 @@ export default function AdminDashboard() {
     setVideoBusy(true); setVideoProgress(0)
     try {
       const { id, shared, accountEmail } = await uploadProductVideo(file, {
-        clientId: DRIVE_CLIENT_ID, allowedEmails: DRIVE_ALLOWED_EMAILS,
+        clientId: DRIVE_CLIENT_ID,
         siteName: cfg.brand, productName: cfg.product_name,
         onProgress: (p) => setVideoProgress(Math.round(p * 100)),
       })
       setCfg((c) => ({ ...c, product_video_id: id }))
       setMsg(shared
-        ? `تم رفع الفيديو على Drive بحساب ${accountEmail}. احفظ التعديلات لتثبيته على الموقع.`
+        ? `تم رفع الفيديو على Drive${accountEmail ? ` بحساب ${accountEmail}` : ''}. احفظ التعديلات لتثبيته على الموقع.`
         : 'تم رفع الفيديو، لكن رابط المشاهدة لم يُفعّل. احفظ ثم تحقق من مشاركة الملف في Drive.')
-    } catch (err) {
-      setErr(err?.message === 'drive_account_not_allowed'
-        ? 'الحساب المختار في نافذة جوجل غير مسموح له بالرفع. اختر حساب Drive الخاص بالمتجر.'
-        : 'فشل رفع الفيديو على Drive. جرّب مرة أخرى.')
+    } catch {
+      setErr('فشل رفع الفيديو على Drive. جرّب مرة أخرى.')
     } finally {
       setVideoBusy(false); setVideoProgress(0)
     }
@@ -344,7 +339,7 @@ export default function AdminDashboard() {
           onUpload={uploadImage} onRemoveImage={removeImage} filePickers={filePickers}
           onUploadLogo={uploadLogo} onRemoveLogo={removeLogo}
           onUploadVideo={uploadVideo} onRemoveVideo={removeVideo} videoBusy={videoBusy}
-          videoProgress={videoProgress} driveConfigured={Boolean(DRIVE_CLIENT_ID && DRIVE_ALLOWED_EMAILS.length)} />
+          videoProgress={videoProgress} driveConfigured={Boolean(DRIVE_CLIENT_ID)} />
       )}
       {section === 'delivery' && (
         <DeliverySection cfg={cfg} bind={bind} setCfg={setCfg} onSave={onSave} busy={busy} />
