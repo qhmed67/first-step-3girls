@@ -37,5 +37,5 @@ export const DEFAULT_CONFIG = {
   product_video_height: 0,
 }
 
-export const MAX_IMAGES = 3
+export const MAX_IMAGES = 10
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024

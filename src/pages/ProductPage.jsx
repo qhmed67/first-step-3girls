@@ -218,17 +218,8 @@ export default function ProductPage() {
             </div>
             {hasVideo && (
               <div className="thumbs">
-                {images.map((src, i) => (
-                  <button
-                    key={`${src}-${i}`}
-                    type="button"
-                    className={i === photo ? 'thumb active' : 'thumb'}
-                    onClick={() => setPhoto(i)}
-                    aria-label={`صورة ${i + 1}`}
-                  >
-                    <img src={src} alt="" />
-                  </button>
-                ))}
+                {/* Video tile first: with many photos the thumbs wrap, and
+                    a tile at the end of a wrapped row is a blind spot. */}
                 <button
                   type="button"
                   className="thumb thumb-video"
@@ -240,6 +231,17 @@ export default function ProductPage() {
                   </span>
                   <span className="thumb-video-label">شاهد الفيديو</span>
                 </button>
+                {images.map((src, i) => (
+                  <button
+                    key={`${src}-${i}`}
+                    type="button"
+                    className={i === photo ? 'thumb active' : 'thumb'}
+                    onClick={() => setPhoto(i)}
+                    aria-label={`صورة ${i + 1}`}
+                  >
+                    <img src={src} alt="" />
+                  </button>
+                ))}
               </div>
             )}
           </section>
