@@ -52,9 +52,21 @@ export async function validateVideoFile(file) {
 
   const head = new Uint8Array(await file.slice(0, 65536).arrayBuffer())
   const ascii = (from, to) => String.fromCharCode(...head.slice(from, to))
+  // ftyp is not always the first box (a free/mdat box can precede it), so
+  // walk real box headers instead of trusting fixed offsets or payload text.
+  const hasFtypBox = () => {
+    let offset = 0
+    for (let i = 0; i < 16 && offset + 8 <= head.length; i++) {
+      if (ascii(offset + 4, offset + 8) === 'ftyp') return true
+      const size = ((head[offset] << 24) | (head[offset + 1] << 16) | (head[offset + 2] << 8) | head[offset + 3]) >>> 0
+      if (size < 8) return false
+      offset += size
+    }
+    return false
+  }
   const signatureOk = extFamily === 'webm'
     ? head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3
-    : head.length >= 8 && ascii(4, 8) === 'ftyp'
+    : hasFtypBox()
   if (!signatureOk) return { ok: false, reason: 'bad_signature' }
   return { ok: true }
 }
@@ -135,6 +147,12 @@ async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
   })
   const sessionUrl = startRes.headers.get('location')
   if (!startRes.ok || !sessionUrl) throw new Error(`drive_upload_start_failed_${startRes.status}`)
+  // The session URL is a capability: only ever PUT bytes to Google hosts.
+  let sessionHost = ''
+  try { sessionHost = new URL(sessionUrl).hostname } catch { sessionHost = '' }
+  if (sessionHost !== 'www.googleapis.com' && sessionHost !== 'upload.googleapis.com') {
+    throw new Error('drive_upload_bad_session')
+  }
 
   let offset = 0
   while (offset < file.size) {
@@ -169,6 +187,9 @@ async function uploadResumable(token, file, folderId, onProgress, fetchImpl) {
  * not signed in to Google, so an unshared file would never play.
  */
 export async function uploadProductVideo(file, { clientId, siteName, productName, onProgress, fetchImpl } = {}) {
+  // Re-check here, not only in the dashboard, so no caller can skip it.
+  const verdict = await validateVideoFile(file)
+  if (!verdict.ok) throw new Error(`invalid_video_${verdict.reason}`)
   const doFetch = fetchImpl ?? ((...args) => globalThis.fetch(...args))
   const token = await requestDriveToken(clientId)
   const auth = { Authorization: `Bearer ${token}` }

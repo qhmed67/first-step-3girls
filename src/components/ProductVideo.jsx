@@ -15,7 +15,7 @@ export default function ProductVideo({ fileId, title = '' }) {
         title={title || 'فيديو المنتج'}
         loading="lazy"
         allowFullScreen
-        allow="autoplay; encrypted-media"
+        allow="encrypted-media"
         referrerPolicy="no-referrer"
       />
     </div>
