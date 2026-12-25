@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import { driveMediaUrls, drivePosterUrl, youtubeEmbedUrl, validVideoDimensions } from '../lib/drive'
+import { driveEmbedUrl, drivePosterUrl, youtubeEmbedUrl, validVideoDimensions } from '../lib/drive'
+
+const PROXY_BASE = (import.meta.env.VITE_VIDEO_PROXY_URL ?? '').replace(/\/$/, '')
 
 /**
  * Product video in every shape the source can be: a Drive file plays in
- * our own responsive player (never Drive's iframe page), a YouTube id in
- * the nocookie embed. The box follows the stored pixel dimensions, so
- * portrait clips (Shorts) stay portrait and landscape stays 16:9-ish.
- * Files saved before dimensions were stored fall back to the poster
- * frame's pixels, which are the video's own dimensions. Unknown shape
- * falls back to 16:9.
+ * our own responsive player through the video proxy (worker/), a
+ * YouTube id in the nocookie embed. The box follows the stored pixel
+ * dimensions, so portrait clips (Shorts) stay portrait.
+ *
+ * Drive's direct media response carries Content-Disposition: attachment
+ * (verified live), which browsers refuse in a media element, so without
+ * a proxy the Drive preview iframe is the fallback inside the same box.
+ * Files saved before dimensions were stored take their shape from the
+ * poster frame's pixels.
  */
 export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, height = 0, title = '' }) {
-  const mediaUrls = driveMediaUrls(fileId)
   const poster = drivePosterUrl(fileId)
+  const embedSrc = driveEmbedUrl(fileId)
   const ytSrc = youtubeEmbedUrl(youtubeId)
   const videoRef = useRef(null)
   const [playing, setPlaying] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [useIframe, setUseIframe] = useState(false)
   const [probed, setProbed] = useState({ width: 0, height: 0 })
 
   const stored = validVideoDimensions(width, height) && width > 0 && height > 0
@@ -31,8 +36,8 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   }
 
   useEffect(() => {
-    setFailed(false)
     setPlaying(false)
+    setUseIframe(false)
     setProbed({ width: 0, height: 0 })
     if (stored || !poster) return undefined
     const img = new Image()
@@ -56,7 +61,22 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
     )
   }
 
-  if (!mediaUrls.length) return null
+  if (!embedSrc) return null
+
+  if (!PROXY_BASE || useIframe) {
+    return (
+      <div className="product-video" style={boxStyle}>
+        <iframe
+          src={embedSrc}
+          title={title || 'فيديو المنتج'}
+          loading="lazy"
+          allowFullScreen
+          allow="encrypted-media; picture-in-picture"
+          referrerPolicy="no-referrer"
+        />
+      </div>
+    )
+  }
 
   function togglePlay() {
     const video = videoRef.current
@@ -68,23 +88,22 @@ export default function ProductVideo({ fileId = '', youtubeId = '', width = 0, h
   return (
     <div className="product-video" style={boxStyle}>
       <video
-        key={mediaUrls[0]}
+        key={`${PROXY_BASE}/${fileId}`}
         ref={videoRef}
-        src={mediaUrls[0]}
+        src={`${PROXY_BASE}/${fileId}`}
         poster={poster || undefined}
         controls
         playsInline
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onError={() => setFailed(true)}
+        onError={() => setUseIframe(true)}
       />
-      {!playing && !failed && (
+      {!playing && (
         <button type="button" className="video-play-overlay" onClick={togglePlay} aria-label="تشغيل الفيديو">
           <span className="video-play-triangle" />
         </button>
       )}
-      {failed && <p className="video-failed">تعذّر تشغيل الفيديو حالياً. حاول لاحقاً.</p>}
     </div>
   )
 }

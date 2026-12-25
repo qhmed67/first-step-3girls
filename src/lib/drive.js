@@ -312,6 +312,11 @@ export function driveMediaUrls(id) {
   return [`https://drive.google.com/uc?export=download&id=${id}`]
 }
 
+/** Drive's own preview player URL; only a fallback when no proxy is set. */
+export function driveEmbedUrl(id) {
+  return validDriveFileId(id) ? `https://drive.google.com/file/d/${id}/preview` : ''
+}
+
 /** First-frame poster for a Drive video; its pixels carry the video shape. */
 export function drivePosterUrl(id) {
   return validDriveFileId(id) ? `https://lh3.googleusercontent.com/d/${id}` : ''
